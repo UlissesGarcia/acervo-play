@@ -18,11 +18,12 @@ function Library() {
     queryKey: ["library"],
     enabled: !!me.data?.hasAccess,
     queryFn: async () => {
-      const [c, b] = await Promise.all([
+      const [c, b, p] = await Promise.all([
         supabase.from("categories").select("*").order("name"),
         supabase.from("books").select("*").order("created_at", { ascending: false }),
+        supabase.from("reading_progress").select("book_id,page,total_pages").eq("user_id", me.data!.user.id),
       ]);
-      return { cats: c.data ?? [], books: b.data ?? [] };
+      return { cats: c.data ?? [], books: b.data ?? [], prog: p.data ?? [] };
     },
   });
   const [cat, setCat] = useState<string | null>(null);
@@ -69,7 +70,17 @@ function Library() {
                     {b.author && <p className="mt-1 text-xs opacity-80">{b.author}</p>}
                   </div>
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">{cats.find((c) => c.id === b.category_id)?.name}</p>
+                {(() => {
+                  const pr = data.data?.prog.find((x) => x.book_id === b.id);
+                  if (!pr?.total_pages) return null;
+                  return (
+                    <div className="mt-2">
+                      <div className="h-1 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${(pr.page / pr.total_pages) * 100}%` }} /></div>
+                      <p className="mt-1 text-xs text-primary">Continuar · pág. {pr.page}/{pr.total_pages}</p>
+                    </div>
+                  );
+                })()}
+                <p className="mt-1 text-xs text-muted-foreground">{cats.find((c) => c.id === b.category_id)?.name}</p>
               </Link>
             ))}
           </div>
