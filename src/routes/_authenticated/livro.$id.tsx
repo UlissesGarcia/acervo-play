@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
@@ -14,25 +15,116 @@ function Reader() {
   const q = useQuery({
     queryKey: ["book", id],
     queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
       const { data: book, error } = await supabase.from("books").select("*").eq("id", id).single();
       if (error) throw error;
-      const { data: s } = await supabase.storage.from("books").createSignedUrl(book.file_path, 60 * 60);
-      return { book, url: s?.signedUrl };
+      const [{ data: s }, { data: prog }] = await Promise.all([
+        supabase.storage.from("books").createSignedUrl(book.file_path, 60 * 60),
+        supabase.from("reading_progress").select("page").eq("book_id", id).eq("user_id", u.user!.id).maybeSingle(),
+      ]);
+      return { book, url: s?.signedUrl, startPage: prog?.page ?? 1, userId: u.user!.id };
     },
+    staleTime: Infinity,
   });
 
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const docRef = useRef<any>(null);
+  const renderRef = useRef<any>(null);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [ready, setReady] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  // Load document
+  useEffect(() => {
+    if (!q.data?.url) return;
+    let cancelled = false;
+    (async () => {
+      const pdfjs = await import("pdfjs-dist");
+      const worker = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+      pdfjs.GlobalWorkerOptions.workerSrc = worker;
+      const doc = await pdfjs.getDocument(q.data!.url!).promise;
+      if (cancelled) return;
+      docRef.current = doc;
+      setTotal(doc.numPages);
+      setPage(Math.min(Math.max(1, q.data!.startPage), doc.numPages));
+      setReady(true);
+    })();
+    return () => { cancelled = true; };
+  }, [q.data?.url]);
+
+  // Render page
+  useEffect(() => {
+    if (!ready || !docRef.current || !canvasRef.current) return;
+    (async () => {
+      const p = await docRef.current.getPage(page);
+      const width = (wrapRef.current?.clientWidth ?? 800) - 16;
+      const base = p.getViewport({ scale: 1 });
+      const scale = (Math.min(width, 900) / base.width) * zoom;
+      const dpr = window.devicePixelRatio || 1;
+      const vp = p.getViewport({ scale: scale * dpr });
+      const c = canvasRef.current!;
+      c.width = vp.width; c.height = vp.height;
+      c.style.width = `${vp.width / dpr}px`; c.style.height = `${vp.height / dpr}px`;
+      renderRef.current?.cancel();
+      renderRef.current = p.render({ canvasContext: c.getContext("2d")!, viewport: vp });
+      try { await renderRef.current.promise; } catch { /* cancelled */ }
+      wrapRef.current?.scrollTo({ top: 0 });
+    })();
+  }, [page, ready, zoom]);
+
+  // Auto-save progress
+  useEffect(() => {
+    if (!ready || !q.data) return;
+    const t = setTimeout(async () => {
+      const { error } = await supabase.from("reading_progress").upsert({
+        user_id: q.data!.userId, book_id: id, page, total_pages: total, updated_at: new Date().toISOString(),
+      });
+      if (!error) { setSaved(true); setTimeout(() => setSaved(false), 1200); }
+    }, 600);
+    return () => clearTimeout(t);
+  }, [page, ready]);
+
+  // Keyboard
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") setPage((p) => Math.min(total, p + 1));
+      if (e.key === "ArrowLeft") setPage((p) => Math.max(1, p - 1));
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [total]);
+
   return (
-    <div className="flex h-screen flex-col">
-      <div className="flex items-center justify-between gap-2 border-b bg-card px-3 py-2">
-        <Button asChild variant="ghost" size="sm"><Link to="/biblioteca"><ArrowLeft className="h-4 w-4" /> Voltar</Link></Button>
+    <div className="flex h-[100dvh] flex-col">
+      <div className="flex items-center justify-between gap-2 border-b bg-card px-2 py-2">
+        <Button asChild variant="ghost" size="sm"><Link to="/biblioteca"><ArrowLeft className="h-4 w-4" /></Link></Button>
         <p className="truncate font-serif font-semibold">{q.data?.book.title}</p>
-        {q.data?.url && (
-          <Button asChild variant="ghost" size="sm"><a href={q.data.url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /></a></Button>
-        )}
+        <div className="flex">
+          <Button variant="ghost" size="sm" onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}><ZoomOut className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="sm" onClick={() => setZoom((z) => Math.min(3, z + 0.2))}><ZoomIn className="h-4 w-4" /></Button>
+        </div>
       </div>
-      {q.isLoading && <p className="p-10 text-center text-muted-foreground">Abrindo livro...</p>}
       {q.error && <p className="p-10 text-center text-muted-foreground">Sem acesso a este livro.</p>}
-      {q.data?.url && <iframe src={q.data.url} title={q.data.book.title} className="w-full flex-1 bg-muted" />}
+      <div ref={wrapRef} className="flex-1 overflow-auto bg-muted p-2">
+        {!ready && !q.error && <p className="p-10 text-center text-muted-foreground">Abrindo livro...</p>}
+        <canvas ref={canvasRef} className="mx-auto block bg-card shadow-md" />
+      </div>
+      {ready && (
+        <div className="flex items-center justify-between gap-2 border-t bg-card px-3 py-2">
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft className="h-4 w-4" /></Button>
+          <div className="flex items-center gap-2 text-sm">
+            <input type="number" min={1} max={total} value={page}
+              onChange={(e) => { const n = Number(e.target.value); if (n >= 1 && n <= total) setPage(n); }}
+              className="w-14 rounded-md border bg-background px-1 py-0.5 text-center" />
+            <span className="text-muted-foreground">de {total}</span>
+            <span className={`text-xs text-success transition-opacity ${saved ? "opacity-100" : "opacity-0"}`}>✓ salvo</span>
+          </div>
+          <Button variant="outline" size="sm" disabled={page >= total} onClick={() => setPage(page + 1)}><ChevronRight className="h-4 w-4" /></Button>
+        </div>
+      )}
     </div>
   );
 }
