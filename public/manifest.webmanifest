@@ -1,0 +1,9 @@
+{
+  "name": "Estante — Leitura digital",
+  "short_name": "Estante",
+  "start_url": "/biblioteca",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#6b2a1c",
+  "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}
