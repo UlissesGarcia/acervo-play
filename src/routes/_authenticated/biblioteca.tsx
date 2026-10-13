@@ -1,0 +1,88 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { getMe } from "@/lib/session";
+import { AppHeader } from "@/components/AppHeader";
+import { Input } from "@/components/ui/input";
+import { BookOpen } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/biblioteca")({
+  head: () => ({ meta: [{ title: "Biblioteca — Estante" }, { name: "description", content: "Seus livros digitais." }, { property: "og:title", content: "Biblioteca — Estante" }, { property: "og:description", content: "Seus livros digitais." }] }),
+  component: Library,
+});
+
+function Library() {
+  const me = useQuery({ queryKey: ["me"], queryFn: getMe });
+  const data = useQuery({
+    queryKey: ["library"],
+    enabled: !!me.data?.hasAccess,
+    queryFn: async () => {
+      const [c, b] = await Promise.all([
+        supabase.from("categories").select("*").order("name"),
+        supabase.from("books").select("*").order("created_at", { ascending: false }),
+      ]);
+      return { cats: c.data ?? [], books: b.data ?? [] };
+    },
+  });
+  const [cat, setCat] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+
+  if (me.isLoading) return <div className="p-10 text-center text-muted-foreground">Carregando...</div>;
+
+  if (!me.data?.hasAccess) {
+    return (
+      <div><AppHeader />
+        <div className="mx-auto max-w-md p-10 text-center">
+          <h1 className="text-2xl font-bold">Acesso indisponível</h1>
+          <p className="mt-2 text-muted-foreground">Sua assinatura está inativa ou expirada. Fale com o administrador para renovar.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const books = (data.data?.books ?? []).filter(
+    (b) => (!cat || b.category_id === cat) && b.title.toLowerCase().includes(q.toLowerCase()),
+  );
+  const cats = data.data?.cats ?? [];
+
+  return (
+    <div className="min-h-screen">
+      <AppHeader isAdmin={me.data.isAdmin} />
+      <main className="mx-auto max-w-6xl px-4 py-6">
+        <h1 className="text-3xl font-bold">Olá{me.data.profile?.name ? `, ${me.data.profile.name.split("@")[0]}` : ""}</h1>
+        <Input placeholder="Buscar livro..." value={q} onChange={(e) => setQ(e.target.value)} className="mt-4 max-w-md" />
+        <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
+          <Chip active={!cat} onClick={() => setCat(null)}>Todos</Chip>
+          {cats.map((c) => <Chip key={c.id} active={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</Chip>)}
+        </div>
+        {books.length === 0 ? (
+          <p className="mt-10 text-center text-muted-foreground">Nenhum livro encontrado.</p>
+        ) : (
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
+            {books.map((b) => (
+              <Link key={b.id} to="/livro/$id" params={{ id: b.id }} className="group">
+                <div className="flex aspect-[2/3] flex-col justify-between rounded-lg bg-hero p-4 text-primary-foreground shadow-md transition group-hover:-translate-y-1">
+                  <BookOpen className="h-5 w-5 text-accent" />
+                  <div>
+                    <p className="font-serif text-lg font-bold leading-tight">{b.title}</p>
+                    {b.author && <p className="mt-1 text-xs opacity-80">{b.author}</p>}
+                  </div>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">{cats.find((c) => c.id === b.category_id)?.name}</p>
+              </Link>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Chip({ active, children, onClick }: { active: boolean; children: React.ReactNode; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-sm ${active ? "bg-primary text-primary-foreground" : "bg-card"}`}>
+      {children}
+    </button>
+  );
+}
