@@ -158,10 +158,10 @@ function Books() {
     setBusy(true);
     const path = `${crypto.randomUUID()}.pdf`;
     const up = await supabase.storage.from("books").upload(path, file, { contentType: "application/pdf" });
-    if (up.error) { setBusy(false); return toast.error(up.error.message); }
+    if (up.error) { setBusy(false); { toast.error(up.error.message); return; } }
     const { error } = await supabase.from("books").insert({ title: f.title, author: f.author || null, category_id: f.category_id || null, file_path: path });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Livro adicionado");
     setF({ title: "", author: "", category_id: f.category_id }); setFile(null);
     (e.target as HTMLFormElement).reset();
@@ -207,7 +207,7 @@ function Categories() {
   const [name, setName] = useState("");
   return (
     <div className="mt-4 space-y-4">
-      <form className={`${box} flex gap-2`} onSubmit={async (e) => { e.preventDefault(); const { error } = await supabase.from("categories").insert({ name }); if (error) return toast.error(error.message); setName(""); qc.invalidateQueries(); }}>
+      <form className={`${box} flex gap-2`} onSubmit={async (e) => { e.preventDefault(); const { error } = await supabase.from("categories").insert({ name }); if (error) { toast.error(error.message); return; } setName(""); qc.invalidateQueries(); }}>
         <Input placeholder="Nova categoria" required value={name} onChange={(e) => setName(e.target.value)} />
         <Button>Adicionar</Button>
       </form>
