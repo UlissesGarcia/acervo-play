@@ -1,0 +1,2 @@
+- [ ] Permitir enviar e substituir capas de livros no painel do ADM.
+- [ ] Exibir capas na biblioteca e verificar o fluxo com a conta administradora.
