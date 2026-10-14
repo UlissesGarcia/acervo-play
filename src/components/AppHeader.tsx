@@ -18,16 +18,16 @@ function ChangePassword() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (password.length < 6) return toast.error("A nova senha deve ter ao menos 6 caracteres");
-    if (password !== confirm) return toast.error("As senhas não coincidem");
+    if (password.length < 6) { toast.error("A nova senha deve ter ao menos 6 caracteres"); return; }
+    if (password !== confirm) { toast.error("As senhas não coincidem"); return; }
     setLoading(true);
     const { data: u } = await supabase.auth.getUser();
     const email = u.user?.email ?? "";
     const check = await supabase.auth.signInWithPassword({ email, password: current });
-    if (check.error) { setLoading(false); return toast.error("Senha atual incorreta"); }
+    if (check.error) { setLoading(false); { toast.error("Senha atual incorreta"); return; } }
     const { error } = await supabase.auth.updateUser({ password, current_password: current } as never);
     setLoading(false);
-    if (error) return toast.error("Não foi possível trocar a senha");
+    if (error) { toast.error("Não foi possível trocar a senha"); return; }
     toast.success("Senha alterada!");
     setOpen(false); setCurrent(""); setPassword(""); setConfirm("");
   }
