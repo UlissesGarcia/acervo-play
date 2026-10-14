@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Store optional book covers as `books.cover_path` in the existing private books bucket; render them through the shared BookCover component using expiring signed URLs so subscription access policies remain authoritative.

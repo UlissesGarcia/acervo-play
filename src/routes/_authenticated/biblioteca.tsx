@@ -5,10 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { getMe } from "@/lib/session";
 import { AppHeader } from "@/components/AppHeader";
 import { Input } from "@/components/ui/input";
-import { BookOpen } from "lucide-react";
+import { BookCover } from "@/components/BookCover";
 
 export const Route = createFileRoute("/_authenticated/biblioteca")({
-  head: () => ({ meta: [{ title: "Biblioteca — Estante" }, { name: "description", content: "Seus livros digitais." }, { property: "og:title", content: "Biblioteca — Estante" }, { property: "og:description", content: "Seus livros digitais." }] }),
+  head: () => ({ meta: [{ title: "Biblioteca — Estante" }, { name: "description", content: "Seus livros digitais." }, { property: "og:title", content: "Biblioteca — Estante" }, { property: "og:description", content: "Seus livros digitais." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Library,
 });
 
@@ -18,10 +18,12 @@ function Library() {
     queryKey: ["library"],
     enabled: !!me.data?.hasAccess,
     queryFn: async () => {
+      const userId = me.data?.user.id;
+      if (!userId) throw new Error("Entre para acessar a biblioteca.");
       const [c, b, p] = await Promise.all([
         supabase.from("categories").select("*").order("name"),
         supabase.from("books").select("*").order("created_at", { ascending: false }),
-        supabase.from("reading_progress").select("book_id,page,total_pages").eq("user_id", me.data!.user.id),
+        supabase.from("reading_progress").select("book_id,page,total_pages").eq("user_id", userId),
       ]);
       return { cats: c.data ?? [], books: b.data ?? [], prog: p.data ?? [] };
     },
@@ -63,13 +65,8 @@ function Library() {
           <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
             {books.map((b) => (
               <Link key={b.id} to="/livro/$id" params={{ id: b.id }} className="group">
-                <div className="flex aspect-[2/3] flex-col justify-between rounded-lg bg-hero p-4 text-primary-foreground shadow-md transition group-hover:-translate-y-1">
-                  <BookOpen className="h-5 w-5 text-accent" />
-                  <div>
-                    <p className="font-serif text-lg font-bold leading-tight">{b.title}</p>
-                    {b.author && <p className="mt-1 text-xs opacity-80">{b.author}</p>}
-                  </div>
-                </div>
+                <BookCover path={b.cover_path} title={b.title} author={b.author} />
+                {b.cover_path && <div className="mt-2"><p className="break-words text-sm font-semibold">{b.title}</p>{b.author && <p className="text-xs text-muted-foreground">{b.author}</p>}</div>}
                 {(() => {
                   const pr = data.data?.prog.find((x) => x.book_id === b.id);
                   if (!pr?.total_pages) return null;

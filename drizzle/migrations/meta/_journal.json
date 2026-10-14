@@ -15,6 +15,13 @@
       "when": 1791907588914,
       "tag": "0001_reading_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791945232407,
+      "tag": "0002_add_book_cover_path",
+      "breakpoints": true
     }
   ]
 }
