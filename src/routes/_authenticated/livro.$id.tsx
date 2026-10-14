@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-re
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
-  head: () => ({ meta: [{ title: "Lendo — Estante" }, { name: "description", content: "Leitor de livros." }, { property: "og:title", content: "Lendo — Estante" }, { property: "og:description", content: "Leitor de livros." }] }),
+  head: () => ({ meta: [{ title: "Lendo — Estante" }, { name: "description", content: "Leitor de livros." }, { property: "og:title", content: "Lendo — Estante" }, { property: "og:description", content: "Leitor de livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Reader,
 });
 

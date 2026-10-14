@@ -14,6 +14,8 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Acesse sua conta da Estante." },
       { property: "og:title", content: "Entrar — Estante" },
       { property: "og:description", content: "Acesse sua biblioteca digital." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,

@@ -1,21 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getMe } from "@/lib/session";
 import { createMember, deleteMember, setMemberPassword } from "@/lib/admin.functions";
 import { AppHeader } from "@/components/AppHeader";
+import { BookCover } from "@/components/BookCover";
+import { uploadCover, validateCover } from "@/lib/book-covers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, UserPlus, KeyRound, CalendarPlus } from "lucide-react";
+import { Trash2, UserPlus, KeyRound, CalendarPlus, ImagePlus } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Administração — Estante" }, { name: "description", content: "Gerencie contas e livros." }, { property: "og:title", content: "Administração — Estante" }, { property: "og:description", content: "Gerencie contas e livros." }] }),
+  head: () => ({ meta: [{ title: "Administração — Estante" }, { name: "description", content: "Gerencie contas e livros." }, { property: "og:title", content: "Administração — Estante" }, { property: "og:description", content: "Gerencie contas e livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Admin,
 });
 
@@ -150,34 +152,53 @@ function Books() {
   const books = useQuery({ queryKey: ["adminBooks"], queryFn: async () => (await supabase.from("books").select("*").order("created_at", { ascending: false })).data ?? [] });
   const [f, setF] = useState({ title: "", author: "", category_id: "" });
   const [file, setFile] = useState<File | null>(null);
+  const [cover, setCover] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!cover) { setPreview(null); return; }
+    const url = URL.createObjectURL(cover);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [cover]);
 
   async function upload(e: React.FormEvent) {
     e.preventDefault();
     if (!file) return;
+    const form = e.currentTarget as HTMLFormElement;
     setBusy(true);
     const path = `${crypto.randomUUID()}.pdf`;
-    const up = await supabase.storage.from("books").upload(path, file, { contentType: "application/pdf" });
-    if (up.error) { setBusy(false); { toast.error(up.error.message); return; } }
-    const { error } = await supabase.from("books").insert({ title: f.title, author: f.author || null, category_id: f.category_id || null, file_path: path });
-    setBusy(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success("Livro adicionado");
-    setF({ title: "", author: "", category_id: f.category_id }); setFile(null);
-    (e.target as HTMLFormElement).reset();
-    qc.invalidateQueries();
+    const uploaded: string[] = [];
+    try {
+      const up = await supabase.storage.from("books").upload(path, file, { contentType: "application/pdf" });
+      if (up.error) throw up.error;
+      uploaded.push(path);
+      const coverPath = cover ? await uploadCover(cover) : null;
+      if (coverPath) uploaded.push(coverPath);
+      const { error } = await supabase.from("books").insert({ title: f.title, author: f.author || null, category_id: f.category_id || null, file_path: path, cover_path: coverPath });
+      if (error) throw error;
+      toast.success("Livro adicionado");
+      setF({ title: "", author: "", category_id: f.category_id }); setFile(null); setCover(null);
+      form.reset();
+      qc.invalidateQueries();
+    } catch (error) {
+      if (uploaded.length) await supabase.storage.from("books").remove(uploaded);
+      toast.error((error as Error).message);
+    } finally { setBusy(false); }
   }
 
-  async function remove(id: string, path: string) {
+  async function remove(id: string, path: string, coverPath: string | null) {
     if (!confirm("Excluir livro?")) return;
-    await supabase.storage.from("books").remove([path]);
-    await supabase.from("books").delete().eq("id", id);
+    const { error } = await supabase.from("books").delete().eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    await supabase.storage.from("books").remove(coverPath ? [path, coverPath] : [path]);
     qc.invalidateQueries();
   }
 
   return (
     <div className="mt-4 space-y-4">
-      <form onSubmit={upload} className={`${box} grid gap-3 md:grid-cols-5`}>
+      <form onSubmit={upload} className={`${box} grid gap-3 md:grid-cols-3`}>
         <div><Label>Título</Label><Input required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
         <div><Label>Autor</Label><Input value={f.author} onChange={(e) => setF({ ...f, author: e.target.value })} /></div>
         <div><Label>Categoria</Label>
@@ -186,19 +207,54 @@ function Books() {
           </select>
         </div>
         <div><Label>Arquivo PDF</Label><Input type="file" accept="application/pdf" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
+        <div className="space-y-1"><Label htmlFor="new-book-cover">Capa (opcional)</Label><Input id="new-book-cover" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => {
+          const selected = e.target.files?.[0];
+          if (!selected) { setCover(null); return; }
+          try { validateCover(selected); setCover(selected); } catch (error) { toast.error((error as Error).message); e.target.value = ""; setCover(null); }
+        }} /><p className="text-xs text-muted-foreground">JPG, PNG ou WebP · até 5 MB</p>{preview && <img src={preview} alt="Prévia da capa" className="aspect-[2/3] w-20 rounded-md object-contain" />}</div>
         <Button className="self-end" disabled={busy}>{busy ? "Enviando..." : "Adicionar livro"}</Button>
       </form>
       <div className={box}>
         {books.data?.length === 0 && <p className="text-sm text-muted-foreground">Nenhum livro ainda.</p>}
         {books.data?.map((b) => (
-          <div key={b.id} className="flex items-center justify-between border-b py-2 last:border-0">
-            <span className="text-sm"><b>{b.title}</b> <span className="text-muted-foreground">{cats.data?.find((c) => c.id === b.category_id)?.name}</span></span>
-            <Button size="sm" variant="ghost" onClick={() => remove(b.id, b.file_path)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+          <div key={b.id} className="flex flex-wrap items-center gap-3 border-b py-3 last:border-0">
+            <BookCover path={b.cover_path} title={b.title} compact />
+            <div className="min-w-0 flex-1 break-words text-sm"><b>{b.title}</b><p className="text-muted-foreground">{cats.data?.find((c) => c.id === b.category_id)?.name}</p></div>
+            <div className="flex items-center gap-1">
+              <ExistingCoverControl id={b.id} path={b.cover_path} />
+              <Button size="sm" variant="ghost" title="Excluir livro" aria-label={`Excluir ${b.title}`} onClick={() => remove(b.id, b.file_path, b.cover_path)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </div>
           </div>
         ))}
       </div>
     </div>
   );
+}
+
+function ExistingCoverControl({ id, path }: { id: string; path: string | null }) {
+  const input = useRef<HTMLInputElement>(null);
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  async function replace(file: File) {
+    setBusy(true);
+    let newPath: string | null = null;
+    try {
+      newPath = await uploadCover(file);
+      const { data, error } = await supabase.from("books").update({ cover_path: newPath }).eq("id", id).select("id").single();
+      if (error || !data) throw error ?? new Error("Não foi possível salvar a capa.");
+      if (path) await supabase.storage.from("books").remove([path]);
+      qc.invalidateQueries({ queryKey: ["adminBooks"] });
+      qc.invalidateQueries({ queryKey: ["library"] });
+      toast.success("Capa salva");
+    } catch (error) {
+      if (newPath) await supabase.storage.from("books").remove([newPath]);
+      toast.error((error as Error).message);
+    } finally { setBusy(false); if (input.current) input.current.value = ""; }
+  }
+  return <>
+    <input ref={input} type="file" className="hidden" accept="image/jpeg,image/png,image/webp" aria-label="Selecionar capa" onChange={(e) => { const file = e.target.files?.[0]; if (file) void replace(file); }} />
+    <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => input.current?.click()}><ImagePlus className="h-4 w-4" />{busy ? "Enviando..." : path ? "Trocar capa" : "Adicionar capa"}</Button>
+  </>;
 }
 
 function Categories() {

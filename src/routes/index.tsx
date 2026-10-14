@@ -9,6 +9,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Leia livros em PDF no computador, Android e iPhone. Planos mensal e anual com até 3 perfis familiares." },
       { property: "og:title", content: "Estante — Sua biblioteca digital" },
       { property: "og:description", content: "Leia livros em PDF em qualquer dispositivo, com perfis para a família." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Index,
