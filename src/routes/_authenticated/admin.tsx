@@ -67,11 +67,32 @@ function Accounts() {
     await run(Promise.resolve(supabase.from("profiles").update({ expires_at: base.toISOString() }).eq("id", id)).then((r) => { if (r.error) throw r.error; }), "Assinatura renovada");
   }
 
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState<"todos" | "ativos" | "inativos">("todos");
+
   const all = list.data ?? [];
-  const owners = all.filter((p) => !p.owner_id);
+  const owners = all
+    .filter((p) => !p.owner_id)
+    .filter((p) => {
+      const term = q.trim().toLowerCase();
+      const matches = !term || p.name?.toLowerCase().includes(term) || p.email?.toLowerCase().includes(term);
+      if (!matches) return false;
+      if (status === "todos") return true;
+      const expired = !p.expires_at || new Date(p.expires_at) < new Date();
+      const isActive = p.active && !expired;
+      return status === "ativos" ? isActive : !isActive;
+    });
 
   return (
     <div className="mt-4 space-y-6">
+      <div className={`${box} flex flex-wrap items-center gap-2`}>
+        <Input placeholder="Buscar por nome ou e-mail..." value={q} onChange={(e) => setQ(e.target.value)} className="min-w-[200px] flex-1" />
+        <select className="h-9 rounded-md border bg-background px-2 text-sm" value={status} onChange={(e) => setStatus(e.target.value as "todos" | "ativos" | "inativos")}>
+          <option value="todos">Todas</option>
+          <option value="ativos">Ativas</option>
+          <option value="inativos">Inativas</option>
+        </select>
+      </div>
       <form className={`${box} grid gap-3 md:grid-cols-5`} onSubmit={(e) => { e.preventDefault(); run(create({ data: f }), "Conta criada").then(() => setF({ ...f, name: "", email: "", password: "" })); }}>
         <div><Label>Nome</Label><Input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
         <div><Label>E-mail</Label><Input required type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
