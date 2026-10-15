@@ -105,10 +105,12 @@ function Reader() {
   const tokenRef = useRef(0);
   const chunkRef = useRef(0);
   const resumeRef = useRef<{ page: number; chunk: number } | null>(null);
+  const savedAudioRef = useRef<{ page: number; chunk: number } | null>(null);
 
   // Persist audio position (page + chunk)
   const saveAudioPos = (pg: number, ck: number) => {
     if (!q.data) return;
+    savedAudioRef.current = { page: pg, chunk: ck };
     supabase.from("reading_progress").upsert({
       user_id: q.data.userId, book_id: id, page, total_pages: total,
       audio_page: pg, audio_chunk: ck, updated_at: new Date().toISOString(),
