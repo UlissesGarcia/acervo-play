@@ -116,6 +116,8 @@ export type Database = {
       }
       reading_progress: {
         Row: {
+          audio_chunk: number | null
+          audio_page: number | null
           book_id: string
           page: number
           total_pages: number | null
@@ -123,6 +125,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          audio_chunk?: number | null
+          audio_page?: number | null
           book_id: string
           page?: number
           total_pages?: number | null
@@ -130,6 +134,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          audio_chunk?: number | null
+          audio_page?: number | null
           book_id?: string
           page?: number
           total_pages?: number | null
