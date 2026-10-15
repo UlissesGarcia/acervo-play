@@ -112,7 +112,7 @@ function Reader() {
     (async () => {
       const p = await docRef.current.getPage(page);
       const tc = await p.getTextContent();
-      const text = tc.items.map((i: any) => i.str).join(" ").replace(/\s+/g, " ").trim();
+      const text: string = tc.items.map((i: any) => i.str).join(" ").replace(/\s+/g, " ").trim();
       if (token !== tokenRef.current) return;
       const next = () => {
         if (token !== tokenRef.current || !playingRef.current) return;
@@ -124,7 +124,7 @@ function Reader() {
       const chunks = text.match(/[^.!?]{1,220}[.!?]*\s*/g) ?? [text];
       const voices = synth.getVoices();
       const voice = voices.find((v) => v.lang === "pt-BR") ?? voices.find((v) => v.lang.startsWith("pt"));
-      chunks.forEach((c, idx) => {
+      chunks.forEach((c: string, idx: number) => {
         const u = new SpeechSynthesisUtterance(c);
         u.lang = "pt-BR"; u.rate = rate; if (voice) u.voice = voice;
         if (idx === chunks.length - 1) u.onend = next;
@@ -141,7 +141,7 @@ function Reader() {
     else { playingRef.current = true; setPlaying(true); }
   };
   const speeds = [0.75, 1, 1.25, 1.5, 2];
-  const cycleRate = () => setRate((r) => speeds[(speeds.indexOf(r) + 1) % speeds.length]);
+  const cycleRate = () => setRate((r) => speeds[(speeds.indexOf(r) + 1) % speeds.length] ?? 1);
 
   return (
     <div className="flex h-[100dvh] flex-col">
