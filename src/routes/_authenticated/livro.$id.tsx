@@ -170,11 +170,13 @@ function Reader() {
       playingRef.current = false; setPlaying(false);
       saveAudioPos(page, chunkRef.current);
     } else {
-      if (q.data?.audioPage && q.data.audioPage !== page) {
-        setPage(Math.min(q.data.audioPage, total));
-        resumeRef.current = { page: q.data.audioPage, chunk: q.data.audioChunk ?? 0 };
-      } else if (q.data?.audioPage === page && (q.data.audioChunk ?? 0) > 0) {
-        resumeRef.current = { page, chunk: q.data.audioChunk! };
+      const saved = savedAudioRef.current
+        ?? (q.data?.audioPage ? { page: q.data.audioPage, chunk: q.data.audioChunk ?? 0 } : null);
+      if (saved && saved.page !== page) {
+        setPage(Math.min(saved.page, total));
+        resumeRef.current = saved;
+      } else if (saved && saved.chunk > 0) {
+        resumeRef.current = saved;
       }
       playingRef.current = true; setPlaying(true);
     }
