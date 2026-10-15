@@ -163,8 +163,19 @@ function Reader() {
 
   const togglePlay = () => {
     if (!("speechSynthesis" in window)) { alert("Seu navegador não suporta leitura em áudio."); return; }
-    if (playing) { tokenRef.current++; window.speechSynthesis.cancel(); playingRef.current = false; setPlaying(false); }
-    else { playingRef.current = true; setPlaying(true); }
+    if (playing) {
+      tokenRef.current++; window.speechSynthesis.cancel();
+      playingRef.current = false; setPlaying(false);
+      saveAudioPos(page, chunkRef.current);
+    } else {
+      if (q.data?.audioPage && q.data.audioPage !== page) {
+        setPage(Math.min(q.data.audioPage, total));
+        resumeRef.current = { page: q.data.audioPage, chunk: q.data.audioChunk ?? 0 };
+      } else if (q.data?.audioPage === page && (q.data.audioChunk ?? 0) > 0) {
+        resumeRef.current = { page, chunk: q.data.audioChunk! };
+      }
+      playingRef.current = true; setPlaying(true);
+    }
   };
   const speeds = [0.75, 1, 1.25, 1.5, 2];
   const cycleRate = () => setRate((r) => speeds[(speeds.indexOf(r) + 1) % speeds.length] ?? 1);
