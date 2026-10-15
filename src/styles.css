@@ -32,6 +32,8 @@
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
   --color-success: var(--success);
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-foreground: var(--whatsapp-foreground);
 }
 
 :root {
@@ -53,6 +55,8 @@
   --destructive: oklch(0.55 0.2 27);
   --destructive-foreground: oklch(0.98 0 0);
   --success: oklch(0.55 0.12 150);
+  --whatsapp: oklch(0.74 0.17 155);
+  --whatsapp-foreground: oklch(0.99 0 0);
   --border: oklch(0.87 0.025 75);
   --input: oklch(0.87 0.025 75);
   --ring: oklch(0.42 0.11 30);
