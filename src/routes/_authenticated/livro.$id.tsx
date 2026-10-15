@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Pause, Volume2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
@@ -97,6 +97,52 @@ function Reader() {
     return () => window.removeEventListener("keydown", h);
   }, [total]);
 
+  // Audio reading (browser speech)
+  const [playing, setPlaying] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [noText, setNoText] = useState(false);
+  const playingRef = useRef(false);
+  const tokenRef = useRef(0);
+
+  useEffect(() => {
+    if (!playing || !ready || !docRef.current) return;
+    const synth = window.speechSynthesis;
+    const token = ++tokenRef.current;
+    synth.cancel();
+    (async () => {
+      const p = await docRef.current.getPage(page);
+      const tc = await p.getTextContent();
+      const text: string = tc.items.map((i: any) => i.str).join(" ").replace(/\s+/g, " ").trim();
+      if (token !== tokenRef.current) return;
+      const next = () => {
+        if (token !== tokenRef.current || !playingRef.current) return;
+        if (page < total) setPage(page + 1);
+        else { playingRef.current = false; setPlaying(false); }
+      };
+      if (!text) { setNoText(true); setTimeout(next, 800); return; }
+      setNoText(false);
+      const chunks = text.match(/[^.!?]{1,220}[.!?]*\s*/g) ?? [text];
+      const voices = synth.getVoices();
+      const voice = voices.find((v) => v.lang === "pt-BR") ?? voices.find((v) => v.lang.startsWith("pt"));
+      chunks.forEach((c: string, idx: number) => {
+        const u = new SpeechSynthesisUtterance(c);
+        u.lang = "pt-BR"; u.rate = rate; if (voice) u.voice = voice;
+        if (idx === chunks.length - 1) u.onend = next;
+        synth.speak(u);
+      });
+    })();
+  }, [playing, page, ready, rate]);
+
+  useEffect(() => () => { tokenRef.current++; window.speechSynthesis?.cancel(); }, []);
+
+  const togglePlay = () => {
+    if (!("speechSynthesis" in window)) { alert("Seu navegador não suporta leitura em áudio."); return; }
+    if (playing) { tokenRef.current++; window.speechSynthesis.cancel(); playingRef.current = false; setPlaying(false); }
+    else { playingRef.current = true; setPlaying(true); }
+  };
+  const speeds = [0.75, 1, 1.25, 1.5, 2];
+  const cycleRate = () => setRate((r) => speeds[(speeds.indexOf(r) + 1) % speeds.length] ?? 1);
+
   return (
     <div className="flex h-[100dvh] flex-col">
       <div className="flex items-center justify-between gap-2 border-b bg-card px-2 py-2">
@@ -112,6 +158,16 @@ function Reader() {
         {!ready && !q.error && <p className="p-10 text-center text-muted-foreground">Abrindo livro...</p>}
         <canvas ref={canvasRef} className="mx-auto block bg-card shadow-md" />
       </div>
+      {ready && (
+        <div className="flex items-center justify-center gap-3 border-t bg-card px-3 py-2">
+          <Button size="sm" onClick={togglePlay} className="rounded-full">
+            {playing ? <Pause className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            <span className="ml-1">{playing ? "Pausar" : "Ouvir"}</span>
+          </Button>
+          <Button size="sm" variant="outline" onClick={cycleRate} className="w-16 rounded-full">{rate}x</Button>
+          {playing && noText && <span className="text-xs text-muted-foreground">Página sem texto</span>}
+        </div>
+      )}
       {ready && (
         <div className="flex items-center justify-between gap-2 border-t bg-card px-3 py-2">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft className="h-4 w-4" /></Button>
