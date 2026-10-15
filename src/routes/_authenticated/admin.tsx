@@ -67,8 +67,21 @@ function Accounts() {
     await run(Promise.resolve(supabase.from("profiles").update({ expires_at: base.toISOString() }).eq("id", id)).then((r) => { if (r.error) throw r.error; }), "Assinatura renovada");
   }
 
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState<"todos" | "ativos" | "inativos">("todos");
+
   const all = list.data ?? [];
-  const owners = all.filter((p) => !p.owner_id);
+  const owners = all
+    .filter((p) => !p.owner_id)
+    .filter((p) => {
+      const term = q.trim().toLowerCase();
+      const matches = !term || p.name?.toLowerCase().includes(term) || p.email?.toLowerCase().includes(term);
+      if (!matches) return false;
+      if (status === "todos") return true;
+      const expired = !p.expires_at || new Date(p.expires_at) < new Date();
+      const isActive = p.active && !expired;
+      return status === "ativos" ? isActive : !isActive;
+    });
 
   return (
     <div className="mt-4 space-y-6">
