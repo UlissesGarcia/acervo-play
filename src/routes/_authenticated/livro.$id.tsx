@@ -20,9 +20,9 @@ function Reader() {
       if (error) throw error;
       const [{ data: s }, { data: prog }] = await Promise.all([
         supabase.storage.from("books").createSignedUrl(book.file_path, 60 * 60),
-        supabase.from("reading_progress").select("page").eq("book_id", id).eq("user_id", u.user!.id).maybeSingle(),
+        supabase.from("reading_progress").select("page, audio_page, audio_chunk").eq("book_id", id).eq("user_id", u.user!.id).maybeSingle(),
       ]);
-      return { book, url: s?.signedUrl, startPage: prog?.page ?? 1, userId: u.user!.id };
+      return { book, url: s?.signedUrl, startPage: prog?.page ?? 1, userId: u.user!.id, audioPage: prog?.audio_page ?? null, audioChunk: prog?.audio_chunk ?? 0 };
     },
     staleTime: Infinity,
   });
@@ -103,6 +103,19 @@ function Reader() {
   const [noText, setNoText] = useState(false);
   const playingRef = useRef(false);
   const tokenRef = useRef(0);
+  const chunkRef = useRef(0);
+  const resumeRef = useRef<{ page: number; chunk: number } | null>(null);
+  const savedAudioRef = useRef<{ page: number; chunk: number } | null>(null);
+
+  // Persist audio position (page + chunk)
+  const saveAudioPos = (pg: number, ck: number) => {
+    if (!q.data) return;
+    savedAudioRef.current = { page: pg, chunk: ck };
+    supabase.from("reading_progress").upsert({
+      user_id: q.data.userId, book_id: id, page, total_pages: total,
+      audio_page: pg, audio_chunk: ck, updated_at: new Date().toISOString(),
+    }).then(() => {});
+  };
 
   useEffect(() => {
     if (!playing || !ready || !docRef.current) return;
@@ -117,17 +130,32 @@ function Reader() {
       const next = () => {
         if (token !== tokenRef.current || !playingRef.current) return;
         if (page < total) setPage(page + 1);
-        else { playingRef.current = false; setPlaying(false); }
+        else {
+          playingRef.current = false; setPlaying(false);
+          saveAudioPos(page, 0);
+        }
       };
       if (!text) { setNoText(true); setTimeout(next, 800); return; }
       setNoText(false);
       const chunks = text.match(/[^.!?]{1,220}[.!?]*\s*/g) ?? [text];
+      // Resume mid-page if we have a saved position for this page
+      const startAt = resumeRef.current && resumeRef.current.page === page
+        ? Math.min(resumeRef.current.chunk, chunks.length - 1)
+        : 0;
+      resumeRef.current = null;
+      chunkRef.current = startAt;
       const voices = synth.getVoices();
       const voice = voices.find((v) => v.lang === "pt-BR") ?? voices.find((v) => v.lang.startsWith("pt"));
-      chunks.forEach((c: string, idx: number) => {
+      chunks.slice(startAt).forEach((c: string, idx: number) => {
+        const absIdx = startAt + idx;
         const u = new SpeechSynthesisUtterance(c);
         u.lang = "pt-BR"; u.rate = rate; if (voice) u.voice = voice;
-        if (idx === chunks.length - 1) u.onend = next;
+        u.onstart = () => {
+          if (token !== tokenRef.current) return;
+          chunkRef.current = absIdx;
+          if (absIdx % 5 === 0) saveAudioPos(page, absIdx);
+        };
+        if (absIdx === chunks.length - 1) u.onend = next;
         synth.speak(u);
       });
     })();
@@ -137,8 +165,21 @@ function Reader() {
 
   const togglePlay = () => {
     if (!("speechSynthesis" in window)) { alert("Seu navegador não suporta leitura em áudio."); return; }
-    if (playing) { tokenRef.current++; window.speechSynthesis.cancel(); playingRef.current = false; setPlaying(false); }
-    else { playingRef.current = true; setPlaying(true); }
+    if (playing) {
+      tokenRef.current++; window.speechSynthesis.cancel();
+      playingRef.current = false; setPlaying(false);
+      saveAudioPos(page, chunkRef.current);
+    } else {
+      const saved = savedAudioRef.current
+        ?? (q.data?.audioPage ? { page: q.data.audioPage, chunk: q.data.audioChunk ?? 0 } : null);
+      if (saved && saved.page !== page) {
+        setPage(Math.min(saved.page, total));
+        resumeRef.current = saved;
+      } else if (saved && saved.chunk > 0) {
+        resumeRef.current = saved;
+      }
+      playingRef.current = true; setPlaying(true);
+    }
   };
   const speeds = [0.75, 1, 1.25, 1.5, 2];
   const cycleRate = () => setRate((r) => speeds[(speeds.indexOf(r) + 1) % speeds.length] ?? 1);
