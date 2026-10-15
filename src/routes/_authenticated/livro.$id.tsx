@@ -20,9 +20,9 @@ function Reader() {
       if (error) throw error;
       const [{ data: s }, { data: prog }] = await Promise.all([
         supabase.storage.from("books").createSignedUrl(book.file_path, 60 * 60),
-        supabase.from("reading_progress").select("page").eq("book_id", id).eq("user_id", u.user!.id).maybeSingle(),
+        supabase.from("reading_progress").select("page, audio_page, audio_chunk").eq("book_id", id).eq("user_id", u.user!.id).maybeSingle(),
       ]);
-      return { book, url: s?.signedUrl, startPage: prog?.page ?? 1, userId: u.user!.id };
+      return { book, url: s?.signedUrl, startPage: prog?.page ?? 1, userId: u.user!.id, audioPage: prog?.audio_page ?? null, audioChunk: prog?.audio_chunk ?? 0 };
     },
     staleTime: Infinity,
   });
