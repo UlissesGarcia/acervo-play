@@ -117,7 +117,7 @@ function Accounts() {
                 <div className="mt-1 flex flex-wrap gap-2 text-xs">
                   <Badge variant="secondary">{o.plan}</Badge>
                   <Badge variant={expired || !o.active ? "destructive" : "default"}>
-                    {!o.active ? "Bloqueada" : expired ? "Expirada" : `Até ${new Date(o.expires_at!).toLocaleDateString("pt-BR")}`}
+                    {!o.active ? "Bloqueada" : !o.expires_at ? "Vitalícia" : expired ? "Expirada" : `Até ${new Date(o.expires_at).toLocaleDateString("pt-BR")}`}
                   </Badge>
                 </div>
               </div>
