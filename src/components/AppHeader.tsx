@@ -123,7 +123,7 @@ export function AppHeader({ isAdmin, name }: { isAdmin?: boolean | undefined; na
           </DropdownMenu>
           {isAdmin && (
             <Button asChild variant="outline" size="sm">
-              <Link to="/admin"><Shield className="h-4 w-4" /> Admin</Link>
+              <Link to="/admin" aria-label="Admin"><Shield className="h-4 w-4" /><span className="hidden sm:inline">Admin</span></Link>
             </Button>
           )}
           <ChangePassword />
