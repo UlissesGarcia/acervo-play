@@ -17,7 +17,7 @@ export const Route = createFileRoute("/api/tts")({
       POST: async ({ request }) => {
         const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
         if (!token) return Response.json({ error: "Não autenticado" }, { status: 401 });
-        const sb = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+        const sb = createClient(process.env['SUPABASE_URL']!, process.env['SUPABASE_PUBLISHABLE_KEY']!, {
           global: { headers: { Authorization: `Bearer ${token}` } },
           auth: { persistSession: false, autoRefreshToken: false },
         });
@@ -30,9 +30,9 @@ export const Route = createFileRoute("/api/tts")({
         const text = (body.text ?? "").trim().slice(0, 4000);
         if (!text) return Response.json({ error: "Selecione um texto" }, { status: 400 });
         const voice = VOICES.includes(body.voice ?? "") ? body.voice! : "Kore";
-        const prompt = `${STYLES[body.style ?? ""] ?? STYLES.natural}${PACES[body.pace ?? ""] ?? ""}: ${text}`;
+        const prompt = `${STYLES[body.style ?? ""] ?? STYLES['natural']}${PACES[body.pace ?? ""] ?? ""}: ${text}`;
 
-        const apiKey = process.env.LOVABLE_API_KEY;
+        const apiKey = process.env['LOVABLE_API_KEY'];
         if (!apiKey) return Response.json({ error: "Serviço de voz não configurado" }, { status: 500 });
         const upstream = await requestSpeech(
           { baseURL: "https://ai.gateway.lovable.dev", apiKey, model: "google/gemini-3.1-flash-tts-preview", voice },
