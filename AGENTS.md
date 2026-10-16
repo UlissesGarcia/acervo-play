@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Store optional book covers as `books.cover_path` in the existing private books bucket; render them through the shared BookCover component using expiring signed URLs so subscription access policies remain authoritative.
+- Apply reader brightness only to the rendered PDF canvas so navigation and narration highlights remain legible and book files are unchanged.
