@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { BookMarked, BookOpen, BookPlus, Heart, KeyRound, LogOut, Menu, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +9,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { signOut } from "@/lib/session";
+import { getMe, signOut } from "@/lib/session";
+
+function firstName(raw?: string | null): string | null {
+  if (!raw) return null;
+  const base = raw.includes("@") ? raw.split("@")[0] : raw.trim().split(/\s+/)[0];
+  return base || null;
+}
 
 function ChangePassword() {
   const [open, setOpen] = useState(false);
@@ -88,6 +95,8 @@ function SuggestBook() {
 }
 
 export function AppHeader({ isAdmin, name }: { isAdmin?: boolean | undefined; name?: string | null | undefined }) {
+  const me = useQuery({ queryKey: ["me"], queryFn: getMe, enabled: name == null, staleTime: 5 * 60_000 });
+  const display = firstName(name ?? me.data?.profile?.name);
   return (
     <header className="sticky top-0 z-10 border-b bg-card/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
@@ -95,7 +104,7 @@ export function AppHeader({ isAdmin, name }: { isAdmin?: boolean | undefined; na
           <BookOpen className="h-5 w-5" /> Estante
         </Link>
         <div className="flex items-center gap-2">
-          {name && <span className="hidden text-sm text-muted-foreground sm:inline">{name.split("@")[0]}</span>}
+          {display && <span className="hidden text-sm text-muted-foreground sm:inline">{display}</span>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" title="Menu"><Menu className="h-4 w-4" /></Button>
