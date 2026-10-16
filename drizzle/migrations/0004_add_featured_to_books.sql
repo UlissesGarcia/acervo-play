@@ -1,0 +1,1 @@
+ALTER TABLE public.books ADD COLUMN featured boolean NOT NULL DEFAULT false;

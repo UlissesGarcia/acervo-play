@@ -21,6 +21,7 @@ export type Database = {
           cover_path: string | null
           created_at: string
           description: string | null
+          featured: boolean
           file_path: string
           id: string
           title: string
@@ -31,6 +32,7 @@ export type Database = {
           cover_path?: string | null
           created_at?: string
           description?: string | null
+          featured?: boolean
           file_path: string
           id?: string
           title: string
@@ -41,6 +43,7 @@ export type Database = {
           cover_path?: string | null
           created_at?: string
           description?: string | null
+          featured?: boolean
           file_path?: string
           id?: string
           title?: string
