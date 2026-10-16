@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { getMe, signOut } from "@/lib/session";
+import { SubscriptionNotifications } from "@/components/SubscriptionNotifications";
 
 function firstName(raw?: string | null): string | null {
   if (!raw) return null;
@@ -105,6 +106,7 @@ export function AppHeader({ isAdmin, name }: { isAdmin?: boolean | undefined; na
         </Link>
         <div className="flex items-center gap-2">
           {display && <span className="hidden text-sm text-muted-foreground sm:inline">{display}</span>}
+          <SubscriptionNotifications />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" title="Menu"><Menu className="h-4 w-4" /></Button>

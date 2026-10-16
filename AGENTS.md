@@ -11,3 +11,5 @@
 
 - Store optional book covers as `books.cover_path` in the existing private books bucket; render them through the shared BookCover component using expiring signed URLs so subscription access policies remain authoritative.
 - Apply reader brightness only to the rendered PDF canvas so navigation and narration highlights remain legible and book files are unchanged.
+- Resolve notification expiry through an authenticated server function; family profiles inherit their verified owner's subscription, while administrators receive no expiry alerts.
+- Keep the local notification worker separate from app-shell caching; local reminders require the app open, and background push must not be claimed until a push provider is linked.
