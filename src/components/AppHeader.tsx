@@ -51,7 +51,7 @@ function ChangePassword() {
   );
 }
 
-export function AppHeader({ isAdmin, name }: { isAdmin?: boolean; name?: string | null }) {
+export function AppHeader({ isAdmin, name }: { isAdmin?: boolean | undefined; name?: string | null | undefined }) {
   return (
     <header className="sticky top-0 z-10 border-b bg-card/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
