@@ -44,9 +44,11 @@ function Library() {
     );
   }
 
-  const books = (data.data?.books ?? []).filter(
+  const all = data.data?.books ?? [];
+  const books = all.filter(
     (b) => (!cat || b.category_id === cat) && b.title.toLowerCase().includes(q.toLowerCase()),
   );
+  const featured = !cat && !q ? all.filter((b) => b.featured) : [];
   const cats = data.data?.cats ?? [];
 
   return (
