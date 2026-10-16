@@ -1,4 +1,6 @@
 - [x] Permitir enviar e substituir capas de livros no painel do ADM.
-- [ ] Adicionar sino com aviso sete dias antes do vencimento.
-- [ ] Habilitar notificações do aparelho e envio automático de lembretes.
+- [x] Adicionar sino com aviso sete dias antes do vencimento.
+- [x] Habilitar avisos locais no aparelho enquanto o app estiver aberto.
+- [ ] Envio automático com app fechado: aguarda conexão Firebase com web push, recusada nesta etapa.
+- [ ] Verificar sino na conta real: aguarda login na prévia, pois não foi possível obter sessão da conta solicitante.
 - [x] Exibir capas na biblioteca e verificar envio e troca com a conta administradora, no computador e celular.
