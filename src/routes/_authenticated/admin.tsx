@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, UserPlus, KeyRound, CalendarPlus, ImagePlus } from "lucide-react";
+import { Trash2, UserPlus, KeyRound, CalendarPlus, ImagePlus, Star } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Administração — Estante" }, { name: "description", content: "Gerencie contas e livros." }, { property: "og:title", content: "Administração — Estante" }, { property: "og:description", content: "Gerencie contas e livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -209,6 +209,12 @@ function Books() {
     } finally { setBusy(false); }
   }
 
+  async function toggleFeatured(id: string, featured: boolean) {
+    const { error } = await supabase.from("books").update({ featured: !featured }).eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    qc.invalidateQueries({ queryKey: ["adminBooks"] });
+  }
+
   async function remove(id: string, path: string, coverPath: string | null) {
     if (!confirm("Excluir livro?")) return;
     const { error } = await supabase.from("books").delete().eq("id", id);
@@ -242,6 +248,9 @@ function Books() {
             <BookCover path={b.cover_path} title={b.title} compact />
             <div className="min-w-0 flex-1 break-words text-sm"><b>{b.title}</b><p className="text-muted-foreground">{cats.data?.find((c) => c.id === b.category_id)?.name}</p></div>
             <div className="flex items-center gap-1">
+              <Button size="sm" variant="ghost" title={b.featured ? "Remover dos destaques" : "Destacar na página inicial"} aria-label={b.featured ? `Remover ${b.title} dos destaques` : `Destacar ${b.title}`} onClick={() => toggleFeatured(b.id, b.featured)}>
+                <Star className={`h-4 w-4 ${b.featured ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`} />
+              </Button>
               <ExistingCoverControl id={b.id} path={b.cover_path} />
               <Button size="sm" variant="ghost" title="Excluir livro" aria-label={`Excluir ${b.title}`} onClick={() => remove(b.id, b.file_path, b.cover_path)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
             </div>

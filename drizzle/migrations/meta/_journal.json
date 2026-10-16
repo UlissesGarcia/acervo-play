@@ -29,6 +29,13 @@
       "when": 1792026494485,
       "tag": "0003_add_audio_position_to_reading_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792127229017,
+      "tag": "0004_add_featured_to_books",
+      "breakpoints": true
     }
   ]
 }

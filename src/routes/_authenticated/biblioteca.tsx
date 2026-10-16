@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getMe } from "@/lib/session";
 import { AppHeader } from "@/components/AppHeader";
@@ -44,9 +45,11 @@ function Library() {
     );
   }
 
-  const books = (data.data?.books ?? []).filter(
+  const all = data.data?.books ?? [];
+  const books = all.filter(
     (b) => (!cat || b.category_id === cat) && b.title.toLowerCase().includes(q.toLowerCase()),
   );
+  const featured = !cat && !q ? all.filter((b) => b.featured) : [];
   const cats = data.data?.cats ?? [];
 
   return (
@@ -59,6 +62,19 @@ function Library() {
           <Chip active={!cat} onClick={() => setCat(null)}>Todos</Chip>
           {cats.map((c) => <Chip key={c.id} active={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</Chip>)}
         </div>
+        {featured.length > 0 && (
+          <section className="mt-6">
+            <h2 className="flex items-center gap-2 text-xl font-bold"><Star className="h-5 w-5 fill-amber-400 text-amber-400" /> Destaques</h2>
+            <div className="mt-3 flex gap-4 overflow-x-auto pb-2">
+              {featured.map((b) => (
+                <Link key={b.id} to="/livro/$id" params={{ id: b.id }} className="group w-32 shrink-0 sm:w-36">
+                  <BookCover path={b.cover_path} title={b.title} author={b.author} />
+                  {b.cover_path && <p className="mt-2 break-words text-sm font-semibold">{b.title}</p>}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
         {books.length === 0 ? (
           <p className="mt-10 text-center text-muted-foreground">Nenhum livro encontrado.</p>
         ) : (
