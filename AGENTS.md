@@ -13,3 +13,6 @@
 - Apply reader brightness only to the rendered PDF canvas so navigation and narration highlights remain legible and book files are unchanged.
 - Resolve notification expiry through an authenticated server function; family profiles inherit their verified owner's subscription, while administrators receive no expiry alerts.
 - Keep the local notification worker separate from app-shell caching; local reminders require the app open, and background push must not be claimed until a push provider is linked.
+- Store offline PDFs, generated audio and playback seconds in IndexedDB scoped by verified profile and book; key audio by text and narration preferences to prevent cross-profile reuse.
+- Limit offline reader access to the earlier of subscription expiry or seven days since online validation; offline files remain device-local and progress syncs on reconnect.
+- Generate the app-shell worker with vite-plugin-pwa, registering only in production outside preview contexts; preserve the notification worker and use NetworkFirst for navigation.
