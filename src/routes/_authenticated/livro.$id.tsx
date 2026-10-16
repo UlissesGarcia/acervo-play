@@ -2,8 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Pause, Volume2, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Pause, Sun, Volume2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Slider } from "@/components/ui/slider";
 import { NarrationSettings, DEFAULT_PREFS, PREF_KEY, type NarrationPrefs } from "@/components/AiNarration";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
@@ -35,6 +37,7 @@ function Reader() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const [brightness, setBrightness] = useState(100);
   const [ready, setReady] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -91,6 +94,7 @@ function Reader() {
   // Keyboard
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
+      if (e.target instanceof Element && e.target.closest('input, select, textarea, [role="slider"]')) return;
       if (e.key === "ArrowRight") setPage((p) => Math.min(total, p + 1));
       if (e.key === "ArrowLeft") setPage((p) => Math.max(1, p - 1));
     };
@@ -251,8 +255,21 @@ function Reader() {
     <div className="flex h-[100dvh] flex-col">
       <div className="flex items-center justify-between gap-2 border-b bg-card px-2 py-2">
         <Button asChild variant="ghost" size="sm"><Link to="/biblioteca"><ArrowLeft className="h-4 w-4" /></Link></Button>
-        <p className="truncate font-serif font-semibold">{q.data?.book.title}</p>
-        <div className="flex">
+        <p className="min-w-0 truncate font-serif font-semibold">{q.data?.book.title}</p>
+        <div className="flex shrink-0">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="sm" aria-label="Ajustar claridade" title="Ajustar claridade"><Sun className="h-4 w-4" /></Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-64 space-y-4">
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span id="reader-brightness-label" className="font-semibold">Claridade</span>
+                <output aria-live="polite">{brightness}%</output>
+              </div>
+              <Slider aria-labelledby="reader-brightness-label" aria-valuetext={`${brightness}%`} min={30} max={100} step={5} value={[brightness]} onValueChange={([value]) => { if (value !== undefined) setBrightness(value); }} />
+              <Button variant="outline" size="sm" className="w-full" disabled={brightness === 100} onClick={() => setBrightness(100)}>Restaurar claridade</Button>
+            </PopoverContent>
+          </Popover>
           <Button variant="ghost" size="sm" onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}><ZoomOut className="h-4 w-4" /></Button>
           <Button variant="ghost" size="sm" onClick={() => setZoom((z) => Math.min(3, z + 0.2))}><ZoomIn className="h-4 w-4" /></Button>
         </div>
@@ -261,7 +278,7 @@ function Reader() {
       <div ref={wrapRef} className="flex-1 overflow-auto bg-muted p-2">
         {!ready && !q.error && <p className="p-10 text-center text-muted-foreground">Abrindo livro...</p>}
         <div className="relative mx-auto w-fit">
-          <canvas ref={canvasRef} className="block bg-card shadow-md" />
+          <canvas ref={canvasRef} className="block bg-card shadow-md" style={{ filter: `brightness(${brightness / 100})` }} />
           {hw && (
             <div ref={hlRef} className="pointer-events-none absolute rounded-sm bg-primary/35 ring-1 ring-primary transition-all duration-100"
               style={{ left: hw.x * cssScale - 2, top: hw.y * cssScale - 1, width: hw.w * cssScale + 4, height: hw.h * cssScale * 1.15 + 2 }} />
