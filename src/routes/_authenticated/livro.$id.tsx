@@ -215,9 +215,12 @@ function Reader() {
     return out;
   };
 
-  const saveAudioPos = (pg: number, ck: number, time = 0) => {
+  const lastAudioWrite = useRef(0);
+  const saveAudioPos = (pg: number, ck: number, time = 0, force = true) => {
     if (!q.data) return;
     savedAudioRef.current = { page: pg, chunk: ck, time };
+    if (!force && Date.now() - lastAudioWrite.current < 3000) return;
+    lastAudioWrite.current = Date.now();
     void writeProgress(q.data.userId, id, { page, audioPage: pg, audioChunk: ck, audioTime: time, updatedAt: new Date().toISOString() }).catch(() => {});
     if (navigator.onLine) supabase.from("reading_progress").upsert({
       user_id: q.data.userId, book_id: id, page, total_pages: total,
@@ -235,7 +238,7 @@ function Reader() {
     const { data } = await supabase.auth.getSession();
     const res = await fetch("/api/tts", {
       method: "POST",
-      signal,
+      signal: signal ?? null,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` },
       body: JSON.stringify({ text, ...preferences }),
     });
@@ -287,7 +290,7 @@ function Reader() {
     const playChunk = (url: string, c: Chunk, time: number) => new Promise<void>((resolve, reject) => {
       audio.src = url; audio.defaultPlaybackRate = rate; audio.playbackRate = rate;
       audio.onloadedmetadata = () => { if (time > 0) audio.currentTime = Math.min(time, Math.max(0, audio.duration - 0.1)); };
-      audio.ontimeupdate = () => { if (alive()) saveAudioPos(page, chunkRef.current, audio.currentTime); };
+      audio.ontimeupdate = () => { if (alive()) saveAudioPos(page, chunkRef.current, audio.currentTime, false); };
       const tick = () => {
         if (!alive()) return;
         if (audio.duration > 0) {
@@ -297,10 +300,11 @@ function Reader() {
         }
         raf = requestAnimationFrame(tick);
       };
-      const done = () => { cancelAnimationFrame(raf); audio.onended = audio.onpause = audio.onloadedmetadata = audio.ontimeupdate = null; resolve(); };
+      const clean = () => { cancelAnimationFrame(raf); audio.onended = audio.onpause = audio.onloadedmetadata = audio.ontimeupdate = audio.onerror = null; };
+      const done = () => { clean(); resolve(); };
       audio.onended = done; audio.onpause = done;
-      audio.onerror = () => { done(); reject(new Error("Não foi possível reproduzir o áudio.")); };
-      audio.play().then(() => { raf = requestAnimationFrame(tick); }).catch((error) => { done(); reject(error); });
+      audio.onerror = () => { clean(); reject(new Error("Não foi possível reproduzir o áudio.")); };
+      audio.play().then(() => { raf = requestAnimationFrame(tick); }).catch((error) => { clean(); reject(error); });
     });
     (async () => {
       const ws = await getWords(page);
@@ -380,7 +384,7 @@ function Reader() {
       </div>
       {ready && (
         <div className="flex flex-wrap items-center justify-center gap-2 border-t bg-card px-3 py-2">
-          <Button size="sm" onClick={togglePlay} className="rounded-full">
+          <Button size="sm" onClick={togglePlay} disabled={downloading} className="rounded-full">
             {playing && loadingAudio ? <Loader2 className="h-4 w-4 animate-spin" /> : playing ? <Pause className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             <span className="ml-1">{playing ? "Pausar" : "Ouvir"}</span>
           </Button>
