@@ -97,6 +97,8 @@ function Library() {
                 })()}
                 <p className="mt-1 text-xs text-muted-foreground">{cats.find((c) => c.id === b.category_id)?.name}</p>
               </Link>
+              <FavoriteButton userId={me.data.user.id} bookId={b.id} className="absolute right-2 top-2" />
+              </div>
             ))}
           </div>
         )}
