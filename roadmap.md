@@ -1,6 +1,7 @@
 - [x] Permitir enviar e substituir capas de livros no painel do ADM.
-- [ ] Salvar PDF, áudio gerado e posição localmente por perfil para continuar no leitor sem internet.
-- [ ] Adicionar tela cheia e verificar o leitor.
+- [x] Salvar PDF, áudio gerado e posição localmente por perfil para continuar no leitor sem internet.
+- [x] Adicionar tela cheia com alternativa para navegadores sem suporte.
+- [ ] Verificar áudio offline e tela cheia com conta real: aguarda login na prévia; reabertura offline completa requer publicação e verificação do acesso.
 - [x] Adicionar sino com aviso sete dias antes do vencimento.
 - [x] Habilitar avisos locais no aparelho enquanto o app estiver aberto.
 - [ ] Envio automático com app fechado: aguarda conexão Firebase com web push, recusada nesta etapa.
