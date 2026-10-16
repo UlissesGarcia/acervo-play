@@ -1,2 +1,4 @@
 - [x] Permitir enviar e substituir capas de livros no painel do ADM.
+- [ ] Adicionar sino com aviso sete dias antes do vencimento.
+- [ ] Habilitar notificações do aparelho e envio automático de lembretes.
 - [x] Exibir capas na biblioteca e verificar envio e troca com a conta administradora, no computador e celular.
