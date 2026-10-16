@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { BookMarked, BookOpen, Heart, KeyRound, LogOut, Menu, Shield } from "lucide-react";
+import { BookMarked, BookOpen, BookPlus, Heart, KeyRound, LogOut, Menu, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,6 +51,42 @@ function ChangePassword() {
   );
 }
 
+const SUPPORT_WHATSAPP = "551199237265";
+
+function SuggestBook() {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [author, setAuthor] = useState("");
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const parts = [`Olá! Gostaria de sugerir um livro para a Estante:`, `Título: ${title}`];
+    if (author.trim()) parts.push(`Autor: ${author}`);
+    window.open(`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(parts.join("\n"))}`, "_blank");
+    setOpen(false);
+    setTitle("");
+    setAuthor("");
+  }
+
+  return (
+    <>
+      <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setOpen(true); }}>
+        <BookPlus className="h-4 w-4" /> Sugira um livro
+      </DropdownMenuItem>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Sugira um livro</DialogTitle></DialogHeader>
+          <form onSubmit={submit} className="space-y-3">
+            <div className="space-y-1"><Label>Título</Label><Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nome do livro" /></div>
+            <div className="space-y-1"><Label>Autor</Label><Input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Nome do autor" /></div>
+            <Button className="w-full">Enviar pelo WhatsApp</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 export function AppHeader({ isAdmin, name }: { isAdmin?: boolean | undefined; name?: string | null | undefined }) {
   return (
     <header className="sticky top-0 z-10 border-b bg-card/90 backdrop-blur">
@@ -71,6 +107,7 @@ export function AppHeader({ isAdmin, name }: { isAdmin?: boolean | undefined; na
               <DropdownMenuItem asChild>
                 <Link to="/meus-livros"><BookMarked className="h-4 w-4" /> Meus livros</Link>
               </DropdownMenuItem>
+              <SuggestBook />
             </DropdownMenuContent>
           </DropdownMenu>
           {isAdmin && (
