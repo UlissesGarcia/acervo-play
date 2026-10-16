@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { BookOpen, KeyRound, LogOut, Shield } from "lucide-react";
+import { BookMarked, BookOpen, Heart, KeyRound, LogOut, Menu, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { signOut } from "@/lib/session";
@@ -50,14 +51,28 @@ function ChangePassword() {
   );
 }
 
-export function AppHeader({ isAdmin }: { isAdmin?: boolean }) {
+export function AppHeader({ isAdmin, name }: { isAdmin?: boolean; name?: string | null }) {
   return (
     <header className="sticky top-0 z-10 border-b bg-card/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <Link to="/biblioteca" className="flex items-center gap-2 font-serif text-xl font-bold text-primary">
           <BookOpen className="h-5 w-5" /> Estante
         </Link>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          {name && <span className="hidden text-sm text-muted-foreground sm:inline">{name.split("@")[0]}</span>}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" title="Menu"><Menu className="h-4 w-4" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link to="/favoritos"><Heart className="h-4 w-4" /> Favoritos</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/meus-livros"><BookMarked className="h-4 w-4" /> Meus livros</Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {isAdmin && (
             <Button asChild variant="outline" size="sm">
               <Link to="/admin"><Shield className="h-4 w-4" /> Admin</Link>

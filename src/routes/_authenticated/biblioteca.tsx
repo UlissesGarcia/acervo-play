@@ -7,6 +7,7 @@ import { getMe } from "@/lib/session";
 import { AppHeader } from "@/components/AppHeader";
 import { Input } from "@/components/ui/input";
 import { BookCover } from "@/components/BookCover";
+import { FavoriteButton } from "@/components/FavoriteButton";
 
 export const Route = createFileRoute("/_authenticated/biblioteca")({
   head: () => ({ meta: [{ title: "Biblioteca — Estante" }, { name: "description", content: "Seus livros digitais." }, { property: "og:title", content: "Biblioteca — Estante" }, { property: "og:description", content: "Seus livros digitais." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -54,7 +55,7 @@ function Library() {
 
   return (
     <div className="min-h-screen">
-      <AppHeader isAdmin={me.data.isAdmin} />
+      <AppHeader isAdmin={me.data.isAdmin} name={me.data.profile?.name} />
       <main className="mx-auto max-w-6xl px-4 py-6">
         <h1 className="text-3xl font-bold">Olá{me.data.profile?.name ? `, ${me.data.profile.name.split("@")[0]}` : ""}</h1>
         <Input placeholder="Buscar livro..." value={q} onChange={(e) => setQ(e.target.value)} className="mt-4 max-w-md" />
@@ -80,7 +81,8 @@ function Library() {
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
             {books.map((b) => (
-              <Link key={b.id} to="/livro/$id" params={{ id: b.id }} className="group">
+              <div key={b.id} className="group relative">
+              <Link to="/livro/$id" params={{ id: b.id }} className="group">
                 <BookCover path={b.cover_path} title={b.title} author={b.author} />
                 {b.cover_path && <div className="mt-2"><p className="break-words text-sm font-semibold">{b.title}</p>{b.author && <p className="text-xs text-muted-foreground">{b.author}</p>}</div>}
                 {(() => {
