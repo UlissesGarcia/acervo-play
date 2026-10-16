@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, ChevronLeft, ChevronRight, Pause, Volume2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AiNarration } from "@/components/AiNarration";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
   head: () => ({ meta: [{ title: "Lendo — Estante" }, { name: "description", content: "Leitor de livros." }, { property: "og:title", content: "Lendo — Estante" }, { property: "og:description", content: "Leitor de livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -206,6 +207,11 @@ function Reader() {
             <span className="ml-1">{playing ? "Pausar" : "Ouvir"}</span>
           </Button>
           <Button size="sm" variant="outline" onClick={cycleRate} className="w-16 rounded-full">{rate}x</Button>
+          <AiNarration page={page} getPageText={async () => {
+            const p = await docRef.current.getPage(page);
+            const tc = await p.getTextContent();
+            return tc.items.map((i: any) => i.str).join(" ").replace(/\s+/g, " ").trim();
+          }} />
           {playing && noText && <span className="text-xs text-muted-foreground">Página sem texto</span>}
         </div>
       )}
