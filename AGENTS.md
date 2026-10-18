@@ -18,3 +18,4 @@
 - Store offline PDFs, generated audio and playback seconds in IndexedDB scoped by verified profile and book; key audio by text and narration preferences to prevent cross-profile reuse.
 - Limit offline reader access to the earlier of subscription expiry or seven days since online validation; offline files remain device-local and progress syncs on reconnect.
 - Generate the app-shell worker with vite-plugin-pwa, registering only in production outside preview contexts; preserve the notification worker and use NetworkFirst for navigation.
+- Read last user logins from Auth through an authenticated, server-verified admin function; return only profile identity and login timestamps so privileged account details never reach the browser.

@@ -1,11 +1,36 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { sortUserAccesses } from "@/lib/admin-access";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (!data) throw new Error("Apenas administradores");
 }
+
+export const getUserAccesses = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { data: profiles, error: profileError } = await context.supabase
+      .from("profiles").select("id, name, email, owner_id");
+    if (profileError) throw new Error("Não foi possível carregar os usuários.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const lastLogins = new Map<string, string | null>();
+    for (let page = 1; ; page++) {
+      const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw new Error("Não foi possível carregar os últimos acessos.");
+      for (const user of data.users) lastLogins.set(user.id, user.last_sign_in_at ?? null);
+      if (data.users.length < 1000) break;
+    }
+    return sortUserAccesses((profiles ?? []).map((profile) => ({
+      id: profile.id,
+      name: profile.name,
+      email: profile.email,
+      family: !!profile.owner_id,
+      lastSignInAt: lastLogins.get(profile.id) ?? null,
+    })));
+  });
 
 export const createMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
