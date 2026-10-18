@@ -1,4 +1,4 @@
-- [ ] Adicionar seleção de texto e marcações persistentes por perfil no leitor; verificar salvamento e remoção.
+- [x] Adicionar seleção de texto e marcações persistentes por perfil no leitor; salvamento, reabertura e remoção verificados na conta administradora.
 - [x] Permitir enviar e substituir capas de livros no painel do ADM.
 - [x] Salvar PDF, áudio gerado e posição localmente por perfil para continuar no leitor sem internet.
 - [x] Adicionar tela cheia com alternativa para navegadores sem suporte.
