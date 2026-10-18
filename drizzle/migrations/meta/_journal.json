@@ -43,6 +43,13 @@
       "when": 1792128270365,
       "tag": "0005_create_favorites",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792293990113,
+      "tag": "0006_book_highlights",
+      "breakpoints": true
     }
   ]
 }
