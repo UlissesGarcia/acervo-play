@@ -8,8 +8,9 @@ import { normalizeHighlightRects, parseHighlightRects, type HighlightRect } from
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { toast } from "sonner";
 
-export function useBookHighlights({ doc, page, scale, userId, bookId, onPage }: { doc: PDFDocumentProxy | null; page: number; scale: number; userId: string; bookId: string; onPage: (page: number) => void }) {
+export function useBookHighlights({ doc, page, scale, userId, bookId, onPage, onWordClick }: { doc: PDFDocumentProxy | null; page: number; scale: number; userId: string; bookId: string; onPage: (page: number) => void; onWordClick?: (word: number) => void }) {
   const layerRef = useRef<HTMLDivElement>(null);
+  const pointerStart = useRef<{ x: number; y: number; time: number } | null>(null);
   const [selection, setSelection] = useState<{ page: number; text: string; rects: HighlightRect[] } | null>(null);
   const [hasText, setHasText] = useState(true);
   const client = useQueryClient();
@@ -73,7 +74,32 @@ export function useBookHighlights({ doc, page, scale, userId, bookId, onPage }: 
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         {query.data?.filter((item) => item.page === page).flatMap((item) => parseHighlightRects(item.rects).map((rect, i) => <div key={`${item.id}-${i}`} className="reader-saved-highlight absolute" style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%` }} />))}
       </div>
-      <div ref={layerRef} className="reader-text-layer" aria-label="Texto do livro" />
+      <div ref={layerRef} className="reader-text-layer" aria-label="Texto do livro"
+        onPointerDown={(event) => { pointerStart.current = { x: event.clientX, y: event.clientY, time: Date.now() }; }}
+        onPointerCancel={() => { pointerStart.current = null; }}
+        onClick={(event) => {
+          const start = pointerStart.current; pointerStart.current = null;
+          if (!start || event.detail > 1 || Date.now() - start.time > 450 || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6 || window.getSelection()?.toString().trim()) return;
+          const container = layerRef.current;
+          if (!container || !(event.target instanceof HTMLElement)) return;
+          const target = event.target.closest('span[role="presentation"]');
+          if (!target) return;
+          let index = 0;
+          for (const span of container.querySelectorAll('span[role="presentation"]')) {
+            const text = span.firstChild;
+            const matches = Array.from((span.textContent ?? "").matchAll(/\S+/g));
+            if (span === target && text?.nodeType === Node.TEXT_NODE) {
+              for (let i = 0; i < matches.length; i++) {
+                const match = matches[i]; if (!match) continue;
+                const range = document.createRange();
+                range.setStart(text, match.index); range.setEnd(text, match.index + match[0].length);
+                if (Array.from(range.getClientRects()).some((r) => event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom)) { onWordClick?.(index + i); return; }
+              }
+              return;
+            }
+            index += matches.length;
+          }
+        }} />
     </>,
     controls: <>
       {selection && <Button size="sm" variant="outline" onPointerDown={(event) => event.preventDefault()} onClick={() => save.mutate()} disabled={save.isPending} aria-label="Marcar texto selecionado"><Highlighter className="h-4 w-4" />{save.isPending ? "Salvando…" : "Marcar"}</Button>}

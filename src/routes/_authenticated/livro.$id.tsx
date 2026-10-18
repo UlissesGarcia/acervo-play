@@ -12,6 +12,7 @@ import { getSubscriptionNotice } from "@/lib/notifications.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { useBookHighlights } from "@/components/ReaderHighlights";
+import { makeChunks, narrationTarget, type Word, type Chunk } from "@/lib/reader-narration";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
   head: () => ({ meta: [{ title: "Lendo — Estante" }, { name: "description", content: "Leitor de livros." }, { property: "og:title", content: "Lendo — Estante" }, { property: "og:description", content: "Leitor de livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -162,6 +163,8 @@ function Reader() {
 
   // AI voice reading with word highlighting
   const [playing, setPlaying] = useState(false);
+  const [playbackVersion, setPlaybackVersion] = useState(0);
+  const seekToken = useRef(0);
   const [rate, setRate] = useState(1);
   const [noText, setNoText] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
@@ -174,7 +177,7 @@ function Reader() {
   const playingRef = useRef(false);
   const tokenRef = useRef(0);
   const chunkRef = useRef(0);
-  const resumeRef = useRef<{ page: number; chunk: number; time?: number } | null>(null);
+  const resumeRef = useRef<{ page: number; chunk: number; time?: number; fraction?: number } | null>(null);
   const savedAudioRef = useRef<{ page: number; chunk: number; time?: number } | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const hlRef = useRef<HTMLDivElement>(null);
@@ -288,9 +291,13 @@ function Reader() {
       if (page < total) setPage(page + 1);
       else { stop(); saveAudioPos(page, 0); }
     };
-    const playChunk = (url: string, c: Chunk, time: number) => new Promise<void>((resolve, reject) => {
+    const playChunk = (url: string, c: Chunk, time: number, fraction?: number) => new Promise<void>((resolve, reject) => {
       audio.src = url; audio.defaultPlaybackRate = rate; audio.playbackRate = rate;
-      audio.onloadedmetadata = () => { if (time > 0) audio.currentTime = Math.min(time, Math.max(0, audio.duration - 0.1)); };
+      audio.onloadedmetadata = () => {
+        const position = fraction !== undefined ? fraction * audio.duration : time;
+        if (Number.isFinite(position) && position > 0) audio.currentTime = Math.min(position, Math.max(0, audio.duration - 0.1));
+        if (alive()) saveAudioPos(page, chunkRef.current, audio.currentTime);
+      };
       audio.ontimeupdate = () => { if (alive()) saveAudioPos(page, chunkRef.current, audio.currentTime, false); };
       const tick = () => {
         if (!alive()) return;
@@ -316,6 +323,7 @@ function Reader() {
       const chunks = makeChunks(ws);
       const startAt = resumeRef.current && resumeRef.current.page === page ? Math.min(resumeRef.current.chunk, chunks.length - 1) : 0;
       const startTime = resumeRef.current?.page === page ? resumeRef.current.time ?? 0 : 0;
+      const startFraction = resumeRef.current?.page === page ? resumeRef.current.fraction : undefined;
       resumeRef.current = null;
       for (let i = startAt; i < chunks.length; i++) {
         const chunk = chunks[i]; if (!chunk || !alive()) return;
@@ -325,18 +333,19 @@ function Reader() {
         const url = URL.createObjectURL(blob);
         setLoadingAudio(false);
         chunkRef.current = i; saveAudioPos(page, i);
-        try { await playChunk(url, chunk, i === startAt ? startTime : 0); }
+        try { await playChunk(url, chunk, i === startAt ? startTime : 0, i === startAt ? startFraction : undefined); }
         finally { URL.revokeObjectURL(url); }
         if (!alive()) return;
       }
       advance();
     })().catch((e) => { if (token === tokenRef.current) { setAudioError(e.message); stop(); } });
     return () => { controller.abort(); tokenRef.current++; audio.pause(); cancelAnimationFrame(raf); };
-  }, [playing, page, ready]);
+  }, [playing, page, ready, playbackVersion]);
 
   useEffect(() => () => { tokenRef.current++; audioRef.current?.pause(); }, []);
 
   const togglePlay = () => {
+    seekToken.current++;
     if (playing) { saveAudioPos(page, chunkRef.current, audioRef.current?.currentTime ?? 0); stop(); return; }
     setAudioError("");
     const saved = savedAudioRef.current ?? (q.data?.audioPage ? { page: q.data.audioPage, chunk: q.data.audioChunk ?? 0, time: q.data.audioTime } : null);
@@ -347,7 +356,25 @@ function Reader() {
   const speeds = [0.75, 1, 1.25, 1.5, 2];
   const cycleRate = () => setRate((r) => speeds[(speeds.indexOf(r) + 1) % speeds.length] ?? 1);
   const hw = playing && active >= 0 ? words[active] : undefined;
-  const highlights = useBookHighlights({ doc: ready ? docRef.current : null, page, scale: cssScale, userId: user.id, bookId: id, onPage: setPage });
+  const playFromWord = async (word: number) => {
+    if (!ready || downloading) return;
+    const token = ++seekToken.current;
+    const selectedPage = page;
+    try {
+      const ws = await getWords(selectedPage);
+      if (token !== seekToken.current) return;
+      const target = narrationTarget(makeChunks(ws), word);
+      if (!target) return;
+      tokenRef.current++;
+      audioRef.current?.pause();
+      resumeRef.current = { page: selectedPage, ...target };
+      setWords(ws); setActive(word); setAudioError("");
+      playingRef.current = true; setPlaying(true);
+      setPlaybackVersion((value) => value + 1);
+    } catch { toast.error("Não foi possível iniciar a leitura neste trecho."); }
+  };
+  useEffect(() => { seekToken.current++; }, [page]);
+  const highlights = useBookHighlights({ doc: ready ? docRef.current : null, page, scale: cssScale, userId: user.id, bookId: id, onPage: setPage, onWordClick: playFromWord });
 
   return (
     <div ref={readerRef} className={`flex h-[100dvh] flex-col bg-background ${fullscreen ? "fixed inset-0 z-50" : ""}`}>
@@ -426,21 +453,3 @@ function Reader() {
   );
 }
 
-type Word = { text: string; x: number; y: number; w: number; h: number };
-type Chunk = { start: number; text: string; cum: number[]; total: number };
-
-// Group words into chunks (~sentences, max ~900 chars) with cumulative char weights for timing
-function makeChunks(ws: Word[]): Chunk[] {
-  const chunks: Chunk[] = [];
-  let cur: Chunk | null = null;
-  ws.forEach((w, i) => {
-    if (!cur) cur = { start: i, text: "", cum: [], total: 0 };
-    cur.text += (cur.text ? " " : "") + w.text;
-    cur.total += w.text.length + 1;
-    cur.cum.push(cur.total);
-    const endSentence = /[.!?…]["»”]?$/.test(w.text);
-    if ((endSentence && cur.text.length > 250) || cur.text.length > 900) { chunks.push(cur); cur = null; }
-  });
-  if (cur) chunks.push(cur);
-  return chunks;
-}
