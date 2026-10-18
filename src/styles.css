@@ -34,6 +34,7 @@
   --color-success: var(--success);
   --color-whatsapp: var(--whatsapp);
   --color-whatsapp-foreground: var(--whatsapp-foreground);
+  --color-reader-highlight: var(--reader-highlight);
 }
 
 :root {
@@ -55,6 +56,7 @@
   --destructive: oklch(0.55 0.2 27);
   --destructive-foreground: oklch(0.98 0 0);
   --success: oklch(0.55 0.12 150);
+  --reader-highlight: oklch(0.88 0.17 92 / 0.48);
   --whatsapp: oklch(0.74 0.17 155);
   --whatsapp-foreground: oklch(0.99 0 0);
   --border: oklch(0.87 0.025 75);
@@ -70,3 +72,26 @@
 }
 
 @utility bg-hero { background-image: var(--gradient-hero); }
+
+.reader-saved-highlight { background: var(--reader-highlight); }
+.reader-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  -webkit-text-size-adjust: none;
+  transform-origin: 0 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.reader-text-layer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+.reader-text-layer span.markedContent { top: 0; height: 0; }
+.reader-text-layer ::selection { background: var(--reader-highlight); }
