@@ -11,6 +11,7 @@ import { audioCacheKey, readAudio, writeAudio, readBook, writeBook, readProgress
 import { getSubscriptionNotice } from "@/lib/notifications.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { useBookHighlights } from "@/components/ReaderHighlights";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
   head: () => ({ meta: [{ title: "Lendo — Estante" }, { name: "description", content: "Leitor de livros." }, { property: "og:title", content: "Lendo — Estante" }, { property: "og:description", content: "Leitor de livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -346,6 +347,7 @@ function Reader() {
   const speeds = [0.75, 1, 1.25, 1.5, 2];
   const cycleRate = () => setRate((r) => speeds[(speeds.indexOf(r) + 1) % speeds.length] ?? 1);
   const hw = playing && active >= 0 ? words[active] : undefined;
+  const highlights = useBookHighlights({ doc: ready ? docRef.current : null, page, scale: cssScale, userId: user.id, bookId: id, onPage: setPage });
 
   return (
     <div ref={readerRef} className={`flex h-[100dvh] flex-col bg-background ${fullscreen ? "fixed inset-0 z-50" : ""}`}>
@@ -376,6 +378,7 @@ function Reader() {
         {!ready && !q.error && <p className="p-10 text-center text-muted-foreground">Abrindo livro...</p>}
         <div className="relative mx-auto w-fit">
           <canvas ref={canvasRef} className="block bg-card shadow-md" style={{ filter: `brightness(${brightness / 100})` }} />
+          {highlights.layer}
           {hw && (
             <div ref={hlRef} className="pointer-events-none absolute rounded-sm bg-primary/35 ring-1 ring-primary transition-all duration-100"
               style={{ left: hw.x * cssScale - 2, top: hw.y * cssScale - 1, width: hw.w * cssScale + 4, height: hw.h * cssScale * 1.15 + 2 }} />
@@ -390,6 +393,7 @@ function Reader() {
           </Button>
           <Button size="sm" variant="outline" onClick={cycleRate} className="w-16 rounded-full">{rate}x</Button>
           <NarrationSettings prefs={prefs} onChange={setPrefs} />
+          {highlights.controls}
           <Popover>
             <PopoverTrigger asChild><Button size="sm" variant="outline" aria-label="Áudio offline" title="Áudio offline"><Download className="h-4 w-4" /></Button></PopoverTrigger>
             <PopoverContent align="end" className="w-72 space-y-3">
