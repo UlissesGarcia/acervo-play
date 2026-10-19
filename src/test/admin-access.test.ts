@@ -30,7 +30,7 @@ describe("admin user access", () => {
     expect(rpc).toHaveBeenCalledWith("has_role", { _user_id: "admin", _role: "admin" });
   });
   it("orders most recent logins first and never-signed-in profiles last", () => {
-    expect(sortUserAccesses([rows[2], rows[1], rows[0]]).map((row) => row.id)).toEqual(["family", "owner", "never"]);
+    expect(sortUserAccesses([...rows].reverse()).map((row) => row.id)).toEqual(["family", "owner", "never"]);
   });
   it("filters login records by name, email and never-signed-in status", () => {
     expect(filterUserAccesses(rows, " ANA ", "todos").map((row) => row.id)).toEqual(["family"]);

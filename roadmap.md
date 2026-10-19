@@ -1,4 +1,4 @@
-- [ ] Adicionar e verificar painel de últimos logins por usuário no ADM, incluindo perfis familiares.
+- [x] Adicionar painel de últimos logins por usuário no ADM, incluindo perfis familiares; dados reais, busca e filtros verificados na conta administradora.
 - [x] Permitir iniciar e reposicionar a narração tocando em uma palavra, sem interferir nas marcações; reprodução e seleção verificadas na conta administradora.
 - [x] Adicionar seleção de texto e marcações persistentes por perfil no leitor; salvamento, reabertura e remoção verificados na conta administradora.
 - [x] Permitir enviar e substituir capas de livros no painel do ADM.
