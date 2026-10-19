@@ -13,6 +13,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { useBookHighlights } from "@/components/ReaderHighlights";
 import { makeChunks, narrationTarget, type Word, type Chunk } from "@/lib/reader-narration";
+import { useReadingActivity } from "@/hooks/use-reading-activity";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
   head: () => ({ meta: [{ title: "Lendo — Estante" }, { name: "description", content: "Leitor de livros." }, { property: "og:title", content: "Lendo — Estante" }, { property: "og:description", content: "Leitor de livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -168,6 +169,7 @@ function Reader() {
   const [rate, setRate] = useState(1);
   const [noText, setNoText] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
+  useReadingActivity(user.id, id, page, ready, playing && !loadingAudio);
   const [audioError, setAudioError] = useState("");
   const [prefs, setPrefs] = useState<NarrationPrefs>(DEFAULT_PREFS);
   const prefsRef = useRef(prefs);
