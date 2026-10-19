@@ -188,6 +188,48 @@ export type Database = {
           },
         ]
       }
+      reading_activity: {
+        Row: {
+          book_id: string
+          id: string
+          pages: number[]
+          seconds: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          book_id: string
+          id: string
+          pages?: number[]
+          seconds?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          book_id?: string
+          id?: string
+          pages?: number[]
+          seconds?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reading_activity_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reading_activity_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reading_progress: {
         Row: {
           audio_chunk: number | null

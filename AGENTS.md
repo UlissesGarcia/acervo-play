@@ -19,3 +19,4 @@
 - Limit offline reader access to the earlier of subscription expiry or seven days since online validation; offline files remain device-local and progress syncs on reconnect.
 - Generate the app-shell worker with vite-plugin-pwa, registering only in production outside preview contexts; preserve the notification worker and use NetworkFirst for navigation.
 - Read last user logins from Auth through an authenticated, server-verified admin function; return only profile identity and login timestamps so privileged account details never reach the browser.
+- Track reading in idempotent session snapshots with unique viewed pages and active foreground seconds, queue snapshots per profile in IndexedDB for reconnect, and expose aggregated readings only through an authenticated admin-verified function; this avoids duplicate time and cross-profile disclosure.
