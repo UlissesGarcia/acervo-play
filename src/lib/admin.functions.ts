@@ -15,8 +15,9 @@ export const getReadingOverview = createServerFn({ method: "GET" })
     await assertAdmin(context.supabase, context.userId);
     const { data: profiles, error } = await context.supabase.from("profiles").select("id, name, email, owner_id").order("name");
     if (error) throw new Error("Não foi possível carregar os perfis.");
-    const progress = [];
-    const activity = [];
+    type BookIdentity = { title: string; author: string | null };
+    const progress: { user_id: string; book_id: string; page: number; total_pages: number | null; updated_at: string; books: BookIdentity | null }[] = [];
+    const activity: { user_id: string; book_id: string; seconds: number; pages: number[]; updated_at: string; books: BookIdentity | null }[] = [];
     for (let offset = 0; ; offset += 1000) {
       const result = await context.supabase.from("reading_progress").select("user_id, book_id, page, total_pages, updated_at, books(title, author)").order("user_id").order("book_id").range(offset, offset + 999);
       if (result.error) throw new Error("Não foi possível carregar as leituras.");
