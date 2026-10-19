@@ -2,11 +2,45 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sortUserAccesses } from "@/lib/admin-access";
+import { activityTotals } from "@/lib/reading-activity";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (!data) throw new Error("Apenas administradores");
 }
+
+export const getReadingOverview = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { data: profiles, error } = await context.supabase.from("profiles").select("id, name, email, owner_id").order("name");
+    if (error) throw new Error("Não foi possível carregar os perfis.");
+    const progress = [];
+    const activity = [];
+    for (let offset = 0; ; offset += 1000) {
+      const result = await context.supabase.from("reading_progress").select("user_id, book_id, page, total_pages, updated_at, books(title, author)").order("user_id").order("book_id").range(offset, offset + 999);
+      if (result.error) throw new Error("Não foi possível carregar as leituras.");
+      progress.push(...(result.data ?? []));
+      if ((result.data?.length ?? 0) < 1000) break;
+    }
+    for (let offset = 0; ; offset += 1000) {
+      const result = await context.supabase.from("reading_activity").select("user_id, book_id, seconds, pages, updated_at, books(title, author)").order("id").range(offset, offset + 999);
+      if (result.error) throw new Error("Não foi possível carregar o tempo de leitura.");
+      activity.push(...(result.data ?? []));
+      if ((result.data?.length ?? 0) < 1000) break;
+    }
+    return (profiles ?? []).map((profile) => {
+      const userProgress = progress.filter((row) => row.user_id === profile.id);
+      const userActivity = activity.filter((row) => row.user_id === profile.id);
+      const bookIds = new Set([...userProgress.map((row) => row.book_id), ...userActivity.map((row) => row.book_id)]);
+      return { ...profile, readings: [...bookIds].map((bookId) => {
+        const saved = userProgress.find((row) => row.book_id === bookId);
+        const sessions = userActivity.filter((row) => row.book_id === bookId);
+        const book = saved?.books ?? sessions[0]?.books;
+        return { bookId, title: book?.title ?? "Livro indisponível", author: book?.author, page: saved?.page ?? null, totalPages: saved?.total_pages ?? null, ...activityTotals(sessions), updatedAt: [saved?.updated_at, ...sessions.map((row) => row.updated_at)].filter((date): date is string => !!date).sort().at(-1) ?? null };
+      }).sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")) };
+    });
+  });
 
 export const getUserAccesses = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

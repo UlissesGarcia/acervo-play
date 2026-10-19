@@ -9,6 +9,7 @@ import { createMember, deleteMember, setMemberPassword } from "@/lib/admin.funct
 import { AppHeader } from "@/components/AppHeader";
 import { BookCover } from "@/components/BookCover";
 import { AdminUserAccesses, userAccessQueryOptions } from "@/components/AdminUserAccesses";
+import { AdminReadingOverview, readingOverviewQueryOptions } from "@/components/AdminReadingOverview";
 import { uploadCover, validateCover } from "@/lib/book-covers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,7 @@ import { Trash2, UserPlus, KeyRound, CalendarPlus, ImagePlus, Star } from "lucid
 export const Route = createFileRoute("/_authenticated/admin")({
   loader: async ({ context }) => {
     const me = await context.queryClient.ensureQueryData({ queryKey: ["me"], queryFn: getMe });
-    if (me?.isAdmin) await context.queryClient.ensureQueryData(userAccessQueryOptions);
+    if (me?.isAdmin) await Promise.all([context.queryClient.ensureQueryData(userAccessQueryOptions), context.queryClient.ensureQueryData(readingOverviewQueryOptions)]);
   },
   head: () => ({ meta: [{ title: "Administração — Estante" }, { name: "description", content: "Gerencie contas e livros." }, { property: "og:title", content: "Administração — Estante" }, { property: "og:description", content: "Gerencie contas e livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Admin,
@@ -37,9 +38,10 @@ function Admin() {
       <main className="mx-auto max-w-6xl px-4 py-6">
         <h1 className="text-3xl font-bold">Administração</h1>
         <Tabs defaultValue="contas" className="mt-4">
-          <TabsList className="h-auto flex-wrap"><TabsTrigger value="contas">Contas</TabsTrigger><TabsTrigger value="acessos">Acessos</TabsTrigger><TabsTrigger value="livros">Livros</TabsTrigger><TabsTrigger value="categorias">Categorias</TabsTrigger></TabsList>
+          <TabsList className="h-auto flex-wrap"><TabsTrigger value="contas">Contas</TabsTrigger><TabsTrigger value="acessos">Acessos</TabsTrigger><TabsTrigger value="leituras">Leituras</TabsTrigger><TabsTrigger value="livros">Livros</TabsTrigger><TabsTrigger value="categorias">Categorias</TabsTrigger></TabsList>
           <TabsContent value="contas"><Accounts /></TabsContent>
           <TabsContent value="acessos"><AdminUserAccesses /></TabsContent>
+          <TabsContent value="leituras"><AdminReadingOverview /></TabsContent>
           <TabsContent value="livros"><Books /></TabsContent>
           <TabsContent value="categorias"><Categories /></TabsContent>
         </Tabs>
