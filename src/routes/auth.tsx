@@ -5,14 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { BookOpen } from "lucide-react";
+import { Brand } from "@/components/Brand";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — Estante" },
-      { name: "description", content: "Acesse sua conta da Estante." },
-      { property: "og:title", content: "Entrar — Estante" },
+      { title: "Entrar — Acervo Digital" },
+      { name: "description", content: "Acesse sua conta do Acervo Digital." },
+      { property: "og:title", content: "Entrar — Acervo Digital" },
       { property: "og:description", content: "Acesse sua biblioteca digital." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -45,18 +46,19 @@ function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl border bg-card p-8 shadow-sm">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-8 px-5 py-12">
+      <Link to="/" aria-label="Acervo Digital — Início"><Brand stacked /></Link>
+      <p className="font-serif text-lg">Leia. Ouça. Aprenda.</p>
+      <form onSubmit={submit} className="w-full max-w-sm space-y-5 rounded-lg border bg-card p-7 shadow-sm">
         <div className="text-center">
-          <BookOpen className="mx-auto h-8 w-8 text-primary" />
           <h1 className="mt-2 text-2xl font-bold">{forgot ? "Recuperar senha" : "Entrar"}</h1>
         </div>
         <div className="space-y-1"><Label>E-mail</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         {!forgot && <div className="space-y-1"><Label>Senha</Label><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>}
         <Button className="w-full" disabled={loading}>{loading ? "Aguarde..." : forgot ? "Enviar link" : "Entrar"}</Button>
-        <button type="button" onClick={() => setForgot(!forgot)} className="block w-full text-center text-sm text-muted-foreground hover:text-primary">
+        <Button type="button" variant="ghost" onClick={() => setForgot(!forgot)} className="w-full text-sm text-muted-foreground hover:text-primary">
           {forgot ? "Voltar ao login" : "Esqueci minha senha"}
-        </button>
+        </Button>
       </form>
     </div>
   );
