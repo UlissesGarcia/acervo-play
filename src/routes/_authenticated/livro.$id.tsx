@@ -16,7 +16,7 @@ import { makeChunks, narrationTarget, type Word, type Chunk } from "@/lib/reader
 import { useReadingActivity } from "@/hooks/use-reading-activity";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
-  head: () => ({ meta: [{ title: "Lendo — Estante" }, { name: "description", content: "Leitor de livros." }, { property: "og:title", content: "Lendo — Estante" }, { property: "og:description", content: "Leitor de livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Lendo — Acervo Digital" }, { name: "description", content: "Leitor de livros." }, { property: "og:title", content: "Lendo — Acervo Digital" }, { property: "og:description", content: "Leitor de livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Reader,
 });
 
