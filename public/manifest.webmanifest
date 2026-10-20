@@ -1,9 +1,9 @@
 {
-  "name": "Estante — Leitura digital",
-  "short_name": "Estante",
+  "name": "Acervo Digital",
+  "short_name": "Acervo Digital",
   "start_url": "/biblioteca",
   "display": "standalone",
-  "background_color": "#f6f1e7",
-  "theme_color": "#6b2a1c",
+  "background_color": "#F9F5ED",
+  "theme_color": "#B55234",
   "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
 }

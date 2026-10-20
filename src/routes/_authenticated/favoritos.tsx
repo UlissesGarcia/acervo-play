@@ -8,7 +8,7 @@ import { BookCover } from "@/components/BookCover";
 import { FavoriteButton } from "@/components/FavoriteButton";
 
 export const Route = createFileRoute("/_authenticated/favoritos")({
-  head: () => ({ meta: [{ title: "Favoritos — Estante" }, { name: "description", content: "Seus livros favoritos." }, { property: "og:title", content: "Favoritos — Estante" }, { property: "og:description", content: "Seus livros favoritos." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Favoritos — Acervo Digital" }, { name: "description", content: "Seus livros favoritos." }, { property: "og:title", content: "Favoritos — Acervo Digital" }, { property: "og:description", content: "Seus livros favoritos." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Favorites,
 });
 

@@ -12,3 +12,4 @@
 - [ ] Verificar sino na conta real: aguarda login na prévia, pois não foi possível obter sessão da conta solicitante.
 - [x] Exibir capas na biblioteca e verificar envio e troca com a conta administradora, no computador e celular.
 - [ ] Renovação pelo usuário por R$ 39,90 mensal ou R$ 478,80 anual: Pix Automático indispensável; aguarda provedor compatível conectado e verificação de Pix/débito/crédito recorrentes.
+- [ ] Aplicar Acervo Digital e identidade da imagem à página inicial, biblioteca, acesso e ícones, preservando leitura e dados existentes.

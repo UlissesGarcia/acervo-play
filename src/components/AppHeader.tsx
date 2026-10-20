@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BookMarked, BookOpen, BookPlus, Heart, KeyRound, LogOut, Menu, Shield } from "lucide-react";
+import { BookMarked, BookPlus, Heart, KeyRound, LogOut, Menu, Shield } from "lucide-react";
+import { Brand } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -68,7 +69,7 @@ function SuggestBook() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const parts = [`Olá! Gostaria de sugerir um livro para a Estante:`, `Título: ${title}`];
+    const parts = [`Olá! Gostaria de sugerir um livro para o Acervo Digital:`, `Título: ${title}`];
     if (author.trim()) parts.push(`Autor: ${author}`);
     window.open(`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(parts.join("\n"))}`, "_blank");
     setOpen(false);
@@ -100,11 +101,11 @@ export function AppHeader({ isAdmin, name }: { isAdmin?: boolean | undefined; na
   const display = firstName(name ?? me.data?.profile?.name);
   return (
     <header className="sticky top-0 z-10 border-b bg-card/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        <Link to="/biblioteca" className="flex items-center gap-2 font-serif text-xl font-bold text-primary">
-          <BookOpen className="h-5 w-5" /> Estante
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-y-3 px-4 py-3">
+        <Link to="/biblioteca" aria-label="Acervo Digital — Biblioteca" className="shrink-0">
+          <Brand />
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-0.5 sm:gap-2">
           {display && <span className="hidden text-sm text-muted-foreground sm:inline">{display}</span>}
           <SubscriptionNotifications />
           <DropdownMenu>

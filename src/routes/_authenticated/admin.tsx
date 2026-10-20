@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
     const me = await context.queryClient.ensureQueryData({ queryKey: ["me"], queryFn: getMe });
     if (me?.isAdmin) await Promise.all([context.queryClient.ensureQueryData(userAccessQueryOptions), context.queryClient.ensureQueryData(readingOverviewQueryOptions)]);
   },
-  head: () => ({ meta: [{ title: "Administração — Estante" }, { name: "description", content: "Gerencie contas e livros." }, { property: "og:title", content: "Administração — Estante" }, { property: "og:description", content: "Gerencie contas e livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Administração — Acervo Digital" }, { name: "description", content: "Gerencie contas e livros." }, { property: "og:title", content: "Administração — Acervo Digital" }, { property: "og:description", content: "Gerencie contas e livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Admin,
 });
 
