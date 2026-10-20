@@ -1,7 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 
 const PHONE = "551199237265";
-const MESSAGE = "Olá! Preciso de suporte na Estante.";
+const MESSAGE = "Olá! Preciso de suporte no Acervo Digital.";
 
 export function WhatsAppSupport() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
