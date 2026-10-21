@@ -14,4 +14,4 @@
 - [ ] Renovação pelo usuário por R$ 39,90 mensal ou R$ 478,80 anual: Pix Automático indispensável; aguarda provedor compatível conectado e verificação de Pix/débito/crédito recorrentes.
 - [x] Aplicar Acervo Digital e identidade da imagem à página inicial, biblioteca, acesso e ícones, preservando leitura e dados existentes; página inicial e login verificados, testes passando.
 - [ ] Verificar a nova biblioteca na conta real: aguarda login na prévia, pois a sessão da conta solicitante não pôde ser obtida.
-- [x] Manter voz de IA e retirar aviso de créditos aos leitores; consumo de IA da plataforma permanece necessário.
+- [ ] Substituir narração de IA por vozes do aparelho sem créditos, preservando posição e destaque; retirar geração e download de áudio IA.
