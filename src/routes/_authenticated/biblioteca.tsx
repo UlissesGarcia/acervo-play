@@ -48,6 +48,7 @@ function Library() {
     );
   }
 
+  const userId = me.data.user.id;
   const all = data.data?.books ?? [];
   const books = all.filter(
     (b) => (!cat || b.category_id === cat) && `${b.title} ${b.author ?? ""}`.toLowerCase().includes(q.toLowerCase()),
@@ -106,7 +107,7 @@ function Library() {
                 })()}
                 <p className="mt-1 text-xs text-muted-foreground">{cats.find((c) => c.id === b.category_id)?.name}</p>
               </Link>
-              <FavoriteButton userId={me.data.user.id} bookId={b.id} className="absolute right-2 top-2" />
+              <FavoriteButton userId={userId} bookId={b.id} className="absolute right-2 top-2" />
               </div>
             ))}
           </div></section>
