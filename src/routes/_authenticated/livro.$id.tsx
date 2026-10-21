@@ -429,7 +429,7 @@ function Reader() {
               <h2 className="font-semibold">Áudio offline</h2>
               <Button size="sm" onClick={downloadPage} disabled={playing}>{downloading ? "Cancelar" : `Salvar áudio da página ${page}`}</Button>
               <p className="text-xs text-muted-foreground">{downloadStatus || `${cacheCount} novos trechos salvos nesta leitura`}</p>
-              <p className="text-xs text-muted-foreground">O áudio gerado fica neste aparelho, separado por perfil e voz. Apenas trechos salvos podem ser ouvidos sem internet. Gerar áudio usa créditos de IA.</p>
+              <p className="text-xs text-muted-foreground">O áudio gerado fica neste aparelho, separado por perfil e voz. Apenas trechos salvos podem ser ouvidos sem internet.</p>
               <Button variant="ghost" size="sm" disabled={playing || downloading} onClick={async () => { await clearBookCache(user.id, id); setCacheCount(0); setDownloadStatus("Áudio e livro removidos deste aparelho"); }}><Trash2 className="h-4 w-4" /> Remover arquivos salvos</Button>
             </PopoverContent>
           </Popover>
