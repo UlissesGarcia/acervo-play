@@ -2,17 +2,18 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Pause, Sun, Volume2, ZoomIn, ZoomOut, Maximize, Minimize, Download, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Pause, Sun, Volume2, ZoomIn, ZoomOut, Maximize, Minimize } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
-import { NarrationSettings, DEFAULT_PREFS, PREF_KEY, type NarrationPrefs } from "@/components/AiNarration";
-import { audioCacheKey, readAudio, writeAudio, readBook, writeBook, readProgress, writeProgress, clearBookCache, type ReaderProgress } from "@/lib/reader-cache";
+import { NarrationSettings } from "@/components/DeviceNarration";
+import { DEFAULT_PREFS, PREF_KEY, selectDeviceVoice, wordAtCharacter, characterAtWord, deviceRate, type NarrationPrefs } from "@/lib/device-narration";
+import { readBook, writeBook, readProgress, writeProgress, type ReaderProgress } from "@/lib/reader-cache";
 import { getSubscriptionNotice } from "@/lib/notifications.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { useBookHighlights } from "@/components/ReaderHighlights";
-import { makeChunks, narrationTarget, type Word, type Chunk } from "@/lib/reader-narration";
+import { makeChunks, narrationTarget, type Word } from "@/lib/reader-narration";
 import { useReadingActivity } from "@/hooks/use-reading-activity";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
@@ -31,7 +32,7 @@ function Reader() {
         const cached = await readBook(user.id, id);
         if (!cached || cached.validUntil <= Date.now()) throw new Error("Conecte-se para validar o acesso e salvar este livro.");
         const progress = await readProgress(user.id, id) ?? cached.progress;
-        return { book: cached.book, pdf: cached.pdf, startPage: progress.page, userId: user.id, audioPage: progress.audioPage, audioChunk: progress.audioChunk, audioTime: progress.audioTime, validUntil: cached.validUntil };
+        return { book: cached.book, pdf: cached.pdf, startPage: progress.page, userId: user.id, audioPage: progress.audioPage, audioChunk: progress.audioChunk, audioTime: progress.audioTime, audioChar: progress.audioChar ?? 0, validUntil: cached.validUntil };
       }
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Entre novamente para ler.");
@@ -51,7 +52,7 @@ function Reader() {
       const local = await readProgress(userId, id).catch(() => undefined);
       const progress = local && local.updatedAt > (prog?.updated_at ?? "") ? local : { page: prog?.page ?? 1, audioPage: prog?.audio_page ?? null, audioChunk: prog?.audio_chunk ?? 0, audioTime: 0, updatedAt: prog?.updated_at ?? new Date().toISOString() };
       await writeBook({ book, pdf, userId, validUntil, progress }).catch(() => {});
-      return { book, pdf, startPage: progress.page, userId, audioPage: progress.audioPage, audioChunk: progress.audioChunk, audioTime: progress.audioTime, validUntil };
+      return { book, pdf, startPage: progress.page, userId, audioPage: progress.audioPage, audioChunk: progress.audioChunk, audioTime: progress.audioTime, audioChar: progress.audioChar ?? 0, validUntil };
     },
     staleTime: Infinity,
   });
@@ -60,10 +61,6 @@ function Reader() {
   const readerRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [offline, setOffline] = useState(false);
-  const [cacheCount, setCacheCount] = useState(0);
-  const [downloading, setDownloading] = useState(false);
-  const [downloadStatus, setDownloadStatus] = useState("");
-  const downloadAbortRef = useRef<AbortController | null>(null);
   const [layoutVersion, setLayoutVersion] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
   const docRef = useRef<any>(null);
@@ -102,7 +99,7 @@ function Reader() {
     if (wrapRef.current) observer.observe(wrapRef.current);
     const full = () => { setFullscreen(document.fullscreenElement === readerRef.current); resize(); };
     document.addEventListener("fullscreenchange", full);
-    return () => { observer.disconnect(); window.removeEventListener("online", update); window.removeEventListener("offline", update); document.removeEventListener("fullscreenchange", full); downloadAbortRef.current?.abort(); };
+    return () => { observer.disconnect(); window.removeEventListener("online", update); window.removeEventListener("offline", update); document.removeEventListener("fullscreenchange", full); };
   }, []);
 
   async function toggleFullscreen() {
@@ -143,7 +140,7 @@ function Reader() {
       const data = q.data;
       if (!data) return;
       const previous = await readProgress(data.userId, id).catch(() => undefined);
-      const progress: ReaderProgress = { page, audioPage: previous?.audioPage ?? data.audioPage, audioChunk: previous?.audioChunk ?? data.audioChunk, audioTime: previous?.audioTime ?? data.audioTime, updatedAt: new Date().toISOString() };
+      const progress: ReaderProgress = { page, audioPage: previous?.audioPage ?? data.audioPage, audioChunk: previous?.audioChunk ?? data.audioChunk, audioTime: previous?.audioTime ?? data.audioTime, audioChar: previous?.audioChar ?? data.audioChar, updatedAt: new Date().toISOString() };
       await writeProgress(data.userId, id, progress).catch(() => {});
       if (navigator.onLine) await supabase.from("reading_progress").upsert({ user_id: data.userId, book_id: id, page, total_pages: total, audio_page: progress.audioPage, audio_chunk: progress.audioChunk, updated_at: progress.updatedAt });
       setSaved(true); setTimeout(() => setSaved(false), 1200);
@@ -162,7 +159,7 @@ function Reader() {
     return () => window.removeEventListener("keydown", h);
   }, [total]);
 
-  // AI voice reading with word highlighting
+  // Device voice reading with word highlighting
   const [playing, setPlaying] = useState(false);
   const [playbackVersion, setPlaybackVersion] = useState(0);
   const seekToken = useRef(0);
@@ -172,23 +169,31 @@ function Reader() {
   useReadingActivity(user.id, id, page, ready, playing && !loadingAudio);
   const [audioError, setAudioError] = useState("");
   const [prefs, setPrefs] = useState<NarrationPrefs>(DEFAULT_PREFS);
-  const prefsRef = useRef(prefs);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [speechSupported, setSpeechSupported] = useState(false);
   const [words, setWords] = useState<Word[]>([]);
   const [active, setActive] = useState(-1);
   const [cssScale, setCssScale] = useState(1);
   const playingRef = useRef(false);
   const tokenRef = useRef(0);
   const chunkRef = useRef(0);
-  const resumeRef = useRef<{ page: number; chunk: number; time?: number; fraction?: number } | null>(null);
-  const savedAudioRef = useRef<{ page: number; chunk: number; time?: number } | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const resumeRef = useRef<{ page: number; chunk: number; char?: number; word?: number } | null>(null);
+  const savedAudioRef = useRef<{ page: number; chunk: number; char?: number } | null>(null);
+  const charRef = useRef(0);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const hlRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try { setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(`${PREF_KEY}:${user.id}`) ?? "{}") }); } catch {}
   }, [user.id]);
-  useEffect(() => { prefsRef.current = prefs; try { localStorage.setItem(`${PREF_KEY}:${user.id}`, JSON.stringify(prefs)); } catch {} }, [prefs, user.id]);
-  useEffect(() => { if (audioRef.current) { audioRef.current.playbackRate = rate; audioRef.current.defaultPlaybackRate = rate; } }, [rate]);
+  useEffect(() => { try { localStorage.setItem(`${PREF_KEY}:${user.id}`, JSON.stringify(prefs)); } catch {} }, [prefs, user.id]);
+  useEffect(() => {
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+    setSpeechSupported(true);
+    const update = () => setVoices(window.speechSynthesis.getVoices());
+    update(); window.speechSynthesis.addEventListener("voiceschanged", update);
+    return () => window.speechSynthesis.removeEventListener("voiceschanged", update);
+  }, []);
   useEffect(() => { setActive(-1); }, [page]);
   useEffect(() => { hlRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [active]);
 
@@ -222,135 +227,114 @@ function Reader() {
   };
 
   const lastAudioWrite = useRef(0);
-  const saveAudioPos = (pg: number, ck: number, time = 0, force = true) => {
+  const saveAudioPos = (pg: number, ck: number, char = 0, force = true) => {
     if (!q.data) return;
-    savedAudioRef.current = { page: pg, chunk: ck, time };
+    savedAudioRef.current = { page: pg, chunk: ck, char };
     if (!force && Date.now() - lastAudioWrite.current < 3000) return;
     lastAudioWrite.current = Date.now();
-    void writeProgress(q.data.userId, id, { page, audioPage: pg, audioChunk: ck, audioTime: time, updatedAt: new Date().toISOString() }).catch(() => {});
+    void writeProgress(q.data.userId, id, { page, audioPage: pg, audioChunk: ck, audioTime: 0, audioChar: char, updatedAt: new Date().toISOString() }).catch(() => {});
     if (navigator.onLine) supabase.from("reading_progress").upsert({
       user_id: q.data.userId, book_id: id, page, total_pages: total,
       audio_page: pg, audio_chunk: ck, updated_at: new Date().toISOString(),
     }).then(() => {});
   };
 
-  const fetchAudio = async (text: string, signal?: AbortSignal) => {
-    if (!q.data || q.data.validUntil <= Date.now()) throw new Error("Conecte-se para validar sua assinatura.");
-    const preferences = { ...prefsRef.current };
-    const key = await audioCacheKey(q.data.userId, id, text, preferences);
-    const cached = await readAudio(key).catch(() => undefined);
-    if (cached) return cached;
-    if (!navigator.onLine) throw new Error("Este trecho ainda não foi salvo. Conecte-se para gerar o áudio.");
-    const { data } = await supabase.auth.getSession();
-    const res = await fetch("/api/tts", {
-      method: "POST",
-      signal: signal ?? null,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` },
-      body: JSON.stringify({ text, ...preferences }),
-    });
-    if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.error ?? "Falha ao gerar áudio."); }
-    const blob = await res.blob();
-    try { await writeAudio(key, blob); setCacheCount((n) => n + 1); }
-    catch { toast.error("Sem espaço para salvar o áudio neste aparelho."); }
-    return blob;
-  };
-
-  async function downloadPage() {
-    if (downloading) { downloadAbortRef.current?.abort(); return; }
-    setDownloading(true); setDownloadStatus("");
-    const controller = new AbortController(); downloadAbortRef.current = controller;
-    try {
-      const chunks = makeChunks(await getWords(page));
-      if (!chunks.length) { setDownloadStatus("Página sem texto"); return; }
-      for (let i = 0; i < chunks.length; i++) {
-        if (controller.signal.aborted) break;
-        setDownloadStatus(`Salvando ${i + 1}/${chunks.length}`);
-        const chunk = chunks[i];
-        if (chunk) await fetchAudio(chunk.text, controller.signal);
-      }
-      setDownloadStatus(controller.signal.aborted ? "Salvamento interrompido" : `Página ${page}: áudio salvo`);
-      if (navigator.storage?.persist) void navigator.storage.persist();
-    } catch (error) { setDownloadStatus(error instanceof Error ? error.message : "Não foi possível salvar."); }
-    finally { setDownloading(false); downloadAbortRef.current = null; }
-  }
-
   const stop = () => {
     tokenRef.current++;
-    audioRef.current?.pause();
+    window.speechSynthesis?.cancel();
+    utteranceRef.current = null;
     playingRef.current = false; setPlaying(false); setLoadingAudio(false); setActive(-1);
   };
 
+  // Unlock the platform speech engine directly from the user's tap (not after PDF awaits).
+  const activateSpeech = () => {
+    if (!speechSupported) return;
+    window.speechSynthesis.cancel();
+    const warmup = new SpeechSynthesisUtterance(" ");
+    warmup.volume = 0;
+    window.speechSynthesis.speak(warmup);
+  };
+
   useEffect(() => {
-    if (!playing || !ready || !docRef.current) return;
+    if (!playing || !ready || !docRef.current || !speechSupported) return;
     const token = ++tokenRef.current;
-    const controller = new AbortController();
-    if (!audioRef.current) audioRef.current = new Audio();
-    const audio = audioRef.current;
-    let raf = 0;
     const alive = () => token === tokenRef.current && playingRef.current;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let settle: (() => void) | undefined;
     const advance = () => {
       if (!alive()) return;
       if (page < total) setPage(page + 1);
       else { stop(); saveAudioPos(page, 0); }
     };
-    const playChunk = (url: string, c: Chunk, time: number, fraction?: number) => new Promise<void>((resolve, reject) => {
-      audio.src = url; audio.defaultPlaybackRate = rate; audio.playbackRate = rate;
-      audio.onloadedmetadata = () => {
-        const position = fraction !== undefined ? fraction * audio.duration : time;
-        if (Number.isFinite(position) && position > 0) audio.currentTime = Math.min(position, Math.max(0, audio.duration - 0.1));
-        if (alive()) saveAudioPos(page, chunkRef.current, audio.currentTime);
-      };
-      audio.ontimeupdate = () => { if (alive()) saveAudioPos(page, chunkRef.current, audio.currentTime, false); };
-      const tick = () => {
-        if (!alive()) return;
-        if (audio.duration > 0) {
-          const target = (audio.currentTime / audio.duration) * c.total;
-          let i = 0; while (i < c.cum.length - 1 && (c.cum[i] ?? Infinity) < target) i++;
-          setActive(c.start + i);
-        }
-        raf = requestAnimationFrame(tick);
-      };
-      const clean = () => { cancelAnimationFrame(raf); audio.onended = audio.onpause = audio.onloadedmetadata = audio.ontimeupdate = audio.onerror = null; };
-      const done = () => { clean(); resolve(); };
-      audio.onended = done; audio.onpause = done;
-      audio.onerror = () => { clean(); reject(new Error("Não foi possível reproduzir o áudio.")); };
-      audio.play().then(() => { raf = requestAnimationFrame(tick); }).catch((error) => { clean(); reject(error); });
-    });
     (async () => {
+      setLoadingAudio(true);
       const ws = await getWords(page);
       if (!alive()) return;
-      setWords(ws);
-      if (!ws.length) { setNoText(true); setTimeout(advance, 800); return; }
+      setWords(ws); setLoadingAudio(false);
+      if (!ws.length) { setNoText(true); advance(); return; }
       setNoText(false);
       const chunks = makeChunks(ws);
-      const startAt = resumeRef.current && resumeRef.current.page === page ? Math.min(resumeRef.current.chunk, chunks.length - 1) : 0;
-      const startTime = resumeRef.current?.page === page ? resumeRef.current.time ?? 0 : 0;
-      const startFraction = resumeRef.current?.page === page ? resumeRef.current.fraction : undefined;
+      const resume = resumeRef.current?.page === page ? resumeRef.current : null;
       resumeRef.current = null;
+      const startAt = Math.max(0, Math.min(resume?.chunk ?? 0, chunks.length - 1));
       for (let i = startAt; i < chunks.length; i++) {
-        const chunk = chunks[i]; if (!chunk || !alive()) return;
-        setLoadingAudio(true);
-        const blob = await fetchAudio(chunk.text, controller.signal);
+        const chunk = chunks[i];
+        if (!chunk || !alive()) return;
+        if (!q.data || q.data.validUntil <= Date.now()) throw new Error("Conecte-se para validar sua assinatura.");
+        const installed = window.speechSynthesis.getVoices();
+        const voice = selectDeviceVoice(installed, prefs.voice, !navigator.onLine);
+        if (!navigator.onLine && !voice) throw new Error("Nenhuma voz local disponível. Instale uma voz no aparelho ou conecte-se à internet.");
+        const offset = i === startAt ? Math.min(chunk.text.length - 1, Math.max(0, resume?.word !== undefined ? characterAtWord(chunk.text, resume.word) : resume?.char ?? 0)) : 0;
+        chunkRef.current = i; charRef.current = offset;
+        saveAudioPos(page, i, offset);
+        setActive(chunk.start + wordAtCharacter(chunk.text, offset));
+        await new Promise<void>((resolve, reject) => {
+          settle = resolve;
+          const utterance = new SpeechSynthesisUtterance(chunk.text.slice(offset));
+          utteranceRef.current = utterance;
+          if (voice) utterance.voice = voice;
+          utterance.lang = voice?.lang ?? "pt-BR";
+          utterance.rate = deviceRate(rate, prefs.pace);
+          let hasBoundary = false;
+          const mark = (character: number) => {
+            if (!alive()) return;
+            charRef.current = Math.min(chunk.text.length - 1, character);
+            setActive(chunk.start + wordAtCharacter(chunk.text, charRef.current));
+            saveAudioPos(page, i, charRef.current, false);
+          };
+          const clean = () => { clearInterval(timer); timer = undefined; utterance.onstart = utterance.onboundary = utterance.onend = utterance.onerror = null; };
+          utterance.onboundary = (event) => { hasBoundary = true; mark(offset + event.charIndex); };
+          utterance.onstart = () => {
+            const started = Date.now();
+            // Some device voices omit boundary events; use approximate progress only for those.
+            timer = setInterval(() => {
+              if (!hasBoundary) mark(offset + Math.floor((Date.now() - started) / 1000 * 13 * utterance.rate));
+            }, 100);
+          };
+          utterance.onend = () => { clean(); resolve(); };
+          utterance.onerror = (event) => { clean(); if (!alive() || event.error === "canceled" || event.error === "interrupted") resolve(); else reject(new Error("Não foi possível usar esta voz. Escolha outra voz do aparelho.")); };
+          window.speechSynthesis.speak(utterance);
+        });
         if (!alive()) return;
-        const url = URL.createObjectURL(blob);
-        setLoadingAudio(false);
-        chunkRef.current = i; saveAudioPos(page, i);
-        try { await playChunk(url, chunk, i === startAt ? startTime : 0, i === startAt ? startFraction : undefined); }
-        finally { URL.revokeObjectURL(url); }
-        if (!alive()) return;
+        saveAudioPos(page, i + 1 < chunks.length ? i + 1 : 0, 0);
       }
       advance();
-    })().catch((e) => { if (token === tokenRef.current) { setAudioError(e.message); stop(); } });
-    return () => { controller.abort(); tokenRef.current++; audio.pause(); cancelAnimationFrame(raf); };
-  }, [playing, page, ready, playbackVersion]);
+    })().catch((error) => { if (alive()) { setAudioError(error instanceof Error ? error.message : "Não foi possível narrar."); stop(); } });
+    return () => {
+      if (playingRef.current) resumeRef.current = { page, chunk: chunkRef.current, char: charRef.current };
+      tokenRef.current++; clearInterval(timer); settle?.();
+      window.speechSynthesis.cancel(); utteranceRef.current = null;
+    };
+  }, [playing, page, ready, playbackVersion, rate, prefs, speechSupported, offline]);
 
-  useEffect(() => () => { tokenRef.current++; audioRef.current?.pause(); }, []);
+  useEffect(() => () => { tokenRef.current++; window.speechSynthesis?.cancel(); }, []);
 
   const togglePlay = () => {
     seekToken.current++;
-    if (playing) { saveAudioPos(page, chunkRef.current, audioRef.current?.currentTime ?? 0); stop(); return; }
+    if (playing) { saveAudioPos(page, chunkRef.current, charRef.current); stop(); return; }
+    activateSpeech();
     setAudioError("");
-    const saved = savedAudioRef.current ?? (q.data?.audioPage ? { page: q.data.audioPage, chunk: q.data.audioChunk ?? 0, time: q.data.audioTime } : null);
+    const saved = savedAudioRef.current ?? (q.data?.audioPage ? { page: q.data.audioPage, chunk: q.data.audioChunk ?? 0, char: q.data.audioChar } : null);
     if (saved && saved.page !== page) { setPage(Math.min(saved.page, total)); resumeRef.current = saved; }
     else if (saved) resumeRef.current = saved;
     playingRef.current = true; setPlaying(true);
@@ -359,7 +343,8 @@ function Reader() {
   const cycleRate = () => setRate((r) => speeds[(speeds.indexOf(r) + 1) % speeds.length] ?? 1);
   const hw = playing && active >= 0 ? words[active] : undefined;
   const playFromWord = async (word: number) => {
-    if (!ready || downloading) return;
+    if (!ready || !speechSupported) return;
+    activateSpeech();
     const token = ++seekToken.current;
     const selectedPage = page;
     try {
@@ -368,8 +353,10 @@ function Reader() {
       const target = narrationTarget(makeChunks(ws), word);
       if (!target) return;
       tokenRef.current++;
-      audioRef.current?.pause();
-      resumeRef.current = { page: selectedPage, ...target };
+      window.speechSynthesis.cancel();
+      const chunk = makeChunks(ws)[target.chunk];
+      if (!chunk) return;
+      resumeRef.current = { page: selectedPage, chunk: target.chunk, word: word - chunk.start };
       setWords(ws); setActive(word); setAudioError("");
       playingRef.current = true; setPlaying(true);
       setPlaybackVersion((value) => value + 1);
@@ -416,24 +403,15 @@ function Reader() {
       </div>
       {ready && (
         <div className="flex flex-wrap items-center justify-center gap-2 border-t bg-card px-3 py-2">
-          <Button size="sm" onClick={togglePlay} disabled={downloading} className="rounded-full">
+          <Button size="sm" onClick={togglePlay} disabled={!speechSupported} className="rounded-full">
             {playing && loadingAudio ? <Loader2 className="h-4 w-4 animate-spin" /> : playing ? <Pause className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             <span className="ml-1">{playing ? "Pausar" : "Ouvir"}</span>
           </Button>
           <Button size="sm" variant="outline" onClick={cycleRate} className="w-16 rounded-full">{rate}x</Button>
-          <NarrationSettings prefs={prefs} onChange={setPrefs} />
+          <NarrationSettings prefs={prefs} voices={voices} offline={offline} onChange={setPrefs} />
           {highlights.controls}
-          <Popover>
-            <PopoverTrigger asChild><Button size="sm" variant="outline" aria-label="Áudio offline" title="Áudio offline"><Download className="h-4 w-4" /></Button></PopoverTrigger>
-            <PopoverContent align="end" className="w-72 space-y-3">
-              <h2 className="font-semibold">Áudio offline</h2>
-              <Button size="sm" onClick={downloadPage} disabled={playing}>{downloading ? "Cancelar" : `Salvar áudio da página ${page}`}</Button>
-              <p className="text-xs text-muted-foreground">{downloadStatus || `${cacheCount} novos trechos salvos nesta leitura`}</p>
-              <p className="text-xs text-muted-foreground">O áudio gerado fica neste aparelho, separado por perfil e voz. Apenas trechos salvos podem ser ouvidos sem internet.</p>
-              <Button variant="ghost" size="sm" disabled={playing || downloading} onClick={async () => { await clearBookCache(user.id, id); setCacheCount(0); setDownloadStatus("Áudio e livro removidos deste aparelho"); }}><Trash2 className="h-4 w-4" /> Remover arquivos salvos</Button>
-            </PopoverContent>
-          </Popover>
-          {offline && <span className="text-xs text-muted-foreground">Sem internet · áudio salvo</span>}
+          {offline && <span className="text-xs text-muted-foreground">Sem internet</span>}
+          {!speechSupported && <span className="text-xs text-muted-foreground">Narração indisponível neste navegador</span>}
           {playing && noText && <span className="text-xs text-muted-foreground">Página sem texto</span>}
           {audioError && <span className="w-full text-center text-xs text-destructive">{audioError}</span>}
         </div>
