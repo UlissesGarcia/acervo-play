@@ -1,7 +1,7 @@
 import type { Tables } from "@/integrations/supabase/types";
 import type { ReadingActivity } from "@/lib/reading-activity";
 
-export type ReaderProgress = { page: number; audioPage: number | null; audioChunk: number; audioTime: number; updatedAt: string };
+export type ReaderProgress = { page: number; audioPage: number | null; audioChunk: number; audioTime: number; audioChar?: number; updatedAt: string };
 export type CachedBook = { book: Tables<"books">; pdf: Blob; userId: string; validUntil: number; progress: ReaderProgress };
 
 function openCache(): Promise<IDBDatabase> {

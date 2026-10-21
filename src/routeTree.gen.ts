@@ -17,7 +17,6 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedBibliotecaRouteImport } from './routes/_authenticated/biblioteca'
 import { Route as AuthenticatedFavoritosRouteImport } from './routes/_authenticated/favoritos'
 import { Route as AuthenticatedMeusLivrosRouteImport } from './routes/_authenticated/meus-livros'
-import { Route as ApiTtsRouteImport } from './routes/api/tts'
 import { Route as AuthenticatedLivroIdRouteImport } from './routes/_authenticated/livro.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -59,11 +58,6 @@ const AuthenticatedMeusLivrosRoute = AuthenticatedMeusLivrosRouteImport.update({
   path: '/meus-livros',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ApiTtsRoute = ApiTtsRouteImport.update({
-  id: '/api/tts',
-  path: '/api/tts',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthenticatedLivroIdRoute = AuthenticatedLivroIdRouteImport.update({
   id: '/livro/$id',
   path: '/livro/$id',
@@ -78,7 +72,6 @@ export interface FileRoutesByFullPath {
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/favoritos': typeof AuthenticatedFavoritosRoute
   '/meus-livros': typeof AuthenticatedMeusLivrosRoute
-  '/api/tts': typeof ApiTtsRoute
   '/livro/$id': typeof AuthenticatedLivroIdRoute
 }
 export interface FileRoutesByTo {
@@ -89,7 +82,6 @@ export interface FileRoutesByTo {
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/favoritos': typeof AuthenticatedFavoritosRoute
   '/meus-livros': typeof AuthenticatedMeusLivrosRoute
-  '/api/tts': typeof ApiTtsRoute
   '/livro/$id': typeof AuthenticatedLivroIdRoute
 }
 export interface FileRoutesById {
@@ -102,7 +94,6 @@ export interface FileRoutesById {
   '/_authenticated/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/_authenticated/favoritos': typeof AuthenticatedFavoritosRoute
   '/_authenticated/meus-livros': typeof AuthenticatedMeusLivrosRoute
-  '/api/tts': typeof ApiTtsRoute
   '/_authenticated/livro/$id': typeof AuthenticatedLivroIdRoute
 }
 export interface FileRouteTypes {
@@ -115,7 +106,6 @@ export interface FileRouteTypes {
     | '/biblioteca'
     | '/favoritos'
     | '/meus-livros'
-    | '/api/tts'
     | '/livro/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -126,7 +116,6 @@ export interface FileRouteTypes {
     | '/biblioteca'
     | '/favoritos'
     | '/meus-livros'
-    | '/api/tts'
     | '/livro/$id'
   id:
     | '__root__'
@@ -138,7 +127,6 @@ export interface FileRouteTypes {
     | '/_authenticated/biblioteca'
     | '/_authenticated/favoritos'
     | '/_authenticated/meus-livros'
-    | '/api/tts'
     | '/_authenticated/livro/$id'
   fileRoutesById: FileRoutesById
 }
@@ -147,7 +135,6 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
-  ApiTtsRoute: typeof ApiTtsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -208,13 +195,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMeusLivrosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/api/tts': {
-      id: '/api/tts'
-      path: '/api/tts'
-      fullPath: '/api/tts'
-      preLoaderRoute: typeof ApiTtsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_authenticated/livro/$id': {
       id: '/_authenticated/livro/$id'
       path: '/livro/$id'
@@ -249,7 +229,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
-  ApiTtsRoute: ApiTtsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
