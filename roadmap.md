@@ -5,7 +5,7 @@
 - [x] Permitir enviar e substituir capas de livros no painel do ADM.
 - [x] Salvar PDF, áudio gerado e posição localmente por perfil para continuar no leitor sem internet.
 - [x] Adicionar tela cheia com alternativa para navegadores sem suporte.
-- [ ] Verificar áudio offline e tela cheia com conta real: aguarda login na prévia; reabertura offline completa requer publicação e verificação do acesso.
+- [ ] Verificar voz local sem internet em aparelho real: navegador de teste sem vozes instaladas; reabertura offline completa requer publicação e verificação do acesso.
 - [x] Adicionar sino com aviso sete dias antes do vencimento.
 - [x] Habilitar avisos locais no aparelho enquanto o app estiver aberto.
 - [ ] Envio automático com app fechado: aguarda conexão Firebase com web push, recusada nesta etapa.
@@ -14,4 +14,4 @@
 - [ ] Renovação pelo usuário por R$ 39,90 mensal ou R$ 478,80 anual: Pix Automático indispensável; aguarda provedor compatível conectado e verificação de Pix/débito/crédito recorrentes.
 - [x] Aplicar Acervo Digital e identidade da imagem à página inicial, biblioteca, acesso e ícones, preservando leitura e dados existentes; página inicial e login verificados, testes passando.
 - [ ] Verificar a nova biblioteca na conta real: aguarda login na prévia, pois a sessão da conta solicitante não pôde ser obtida.
-- [ ] Substituir narração de IA por vozes do aparelho sem créditos, preservando posição e destaque; retirar geração e download de áudio IA.
+- [x] Substituir narração de IA por vozes do aparelho sem créditos; retirar geração e download de áudio IA. Opções e ausência de chamadas IA verificadas na conta real; pausa, retomada e toque verificados com voz simulada; 14 testes passando.

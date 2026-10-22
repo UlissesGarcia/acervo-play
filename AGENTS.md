@@ -12,11 +12,12 @@
 - Store optional book covers as `books.cover_path` in the existing private books bucket; render them through the shared BookCover component using expiring signed URLs so subscription access policies remain authoritative.
 - Reuse the shared Brand component across entry and authenticated pages; keep existing storage and service-worker keys during presentation rebrands so saved reading data remains accessible.
 - Store personal text highlights in owner-scoped book_highlights with normalized page rectangles; use PDF.js TextLayer for selection so zoom preserves placement and PDF files remain unchanged.
-- Resolve text taps against TextLayer word ranges and seek within complete narration chunks using the highlight timing weights; reuse cached audio and do not treat dragged selections as playback commands.
+- Resolve text taps against TextLayer word ranges and seek device utterances by character offset; do not treat dragged selections as playback commands, preserving annotation behavior.
 - Apply reader brightness only to the rendered PDF canvas so navigation and narration highlights remain legible and book files are unchanged.
 - Resolve notification expiry through an authenticated server function; family profiles inherit their verified owner's subscription, while administrators receive no expiry alerts.
 - Keep the local notification worker separate from app-shell caching; local reminders require the app open, and background push must not be claimed until a push provider is linked.
-- Store offline PDFs, generated audio and playback seconds in IndexedDB scoped by verified profile and book; key audio by text and narration preferences to prevent cross-profile reuse.
+- Narrate exclusively through browser SpeechSynthesis with installed device voices; use boundary events for word tracking and approximate timing only when absent, eliminating AI audio requests and costs.
+- Keep offline PDFs and device narration character offsets in IndexedDB scoped by verified profile and book; preserve legacy stores and keys so existing reading data remains accessible.
 - Limit offline reader access to the earlier of subscription expiry or seven days since online validation; offline files remain device-local and progress syncs on reconnect.
 - Generate the app-shell worker with vite-plugin-pwa, registering only in production outside preview contexts; preserve the notification worker and use NetworkFirst for navigation.
 - Read last user logins from Auth through an authenticated, server-verified admin function; return only profile identity and login timestamps so privileged account details never reach the browser.
