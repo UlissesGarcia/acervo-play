@@ -1,3 +1,4 @@
+- [ ] Adicionar busca por palavras e frases dentro do livro, com navegação direta à página encontrada; verificar com um livro real.
 - [x] Adicionar lista de leituras por perfil no ADM com páginas visualizadas, página atual e tempo ativo; leitura real, persistência após recarregar, busca e apresentação no celular verificadas na conta administradora.
 - [x] Adicionar painel de últimos logins por usuário no ADM, incluindo perfis familiares; dados reais, busca e filtros verificados na conta administradora.
 - [x] Permitir iniciar e reposicionar a narração tocando em uma palavra, sem interferir nas marcações; reprodução e seleção verificadas na conta administradora.
