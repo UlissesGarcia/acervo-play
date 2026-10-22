@@ -50,7 +50,7 @@ function Reader() {
       const subscription = await getSubscription();
       const validUntil = Math.min(Date.now() + 7 * 86400000, subscription.expiresAt ? new Date(subscription.expiresAt).getTime() : Infinity);
       const local = await readProgress(userId, id).catch(() => undefined);
-      const progress = local && local.updatedAt > (prog?.updated_at ?? "") ? local : { page: prog?.page ?? 1, audioPage: prog?.audio_page ?? null, audioChunk: prog?.audio_chunk ?? 0, audioTime: 0, updatedAt: prog?.updated_at ?? new Date().toISOString() };
+      const progress = local && local.updatedAt > (prog?.updated_at ?? "") ? local : { page: prog?.page ?? 1, audioPage: prog?.audio_page ?? null, audioChunk: prog?.audio_chunk ?? 0, audioTime: 0, audioChar: 0, updatedAt: prog?.updated_at ?? new Date().toISOString() };
       await writeBook({ book, pdf, userId, validUntil, progress }).catch(() => {});
       return { book, pdf, startPage: progress.page, userId, audioPage: progress.audioPage, audioChunk: progress.audioChunk, audioTime: progress.audioTime, audioChar: progress.audioChar ?? 0, validUntil };
     },
@@ -321,7 +321,7 @@ function Reader() {
       advance();
     })().catch((error) => { if (alive()) { setAudioError(error instanceof Error ? error.message : "Não foi possível narrar."); stop(); } });
     return () => {
-      if (playingRef.current) resumeRef.current = { page, chunk: chunkRef.current, char: charRef.current };
+      if (playingRef.current && token === tokenRef.current) resumeRef.current = { page, chunk: chunkRef.current, char: charRef.current };
       tokenRef.current++; clearInterval(timer); settle?.();
       window.speechSynthesis.cancel(); utteranceRef.current = null;
     };
