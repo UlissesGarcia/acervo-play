@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Pause, Sun, Volume2, ZoomIn, ZoomOut, Maximize, Minimize } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Pause, Search, Sun, Volume2, ZoomIn, ZoomOut, Maximize, Minimize } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { useBookHighlights } from "@/components/ReaderHighlights";
 import { makeChunks, narrationTarget, type Word } from "@/lib/reader-narration";
 import { useReadingActivity } from "@/hooks/use-reading-activity";
+import { ReaderBookSearch } from "@/components/ReaderBookSearch";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
   head: () => ({ meta: [{ title: "Lendo — Acervo Digital" }, { name: "description", content: "Leitor de livros." }, { property: "og:title", content: "Lendo — Acervo Digital" }, { property: "og:description", content: "Leitor de livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -71,6 +72,7 @@ function Reader() {
   const [brightness, setBrightness] = useState(100);
   const [ready, setReady] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   // Load document
   useEffect(() => {
@@ -371,6 +373,7 @@ function Reader() {
         <Button asChild variant="ghost" size="sm"><Link to="/biblioteca"><ArrowLeft className="h-4 w-4" /></Link></Button>
         <p className="min-w-0 truncate font-serif font-semibold">{q.data?.book.title}</p>
         <div className="flex shrink-0">
+          <Button variant="ghost" size="sm" disabled={!ready} aria-label="Buscar no livro" title="Buscar no livro" aria-expanded={searchOpen} onClick={() => setSearchOpen((value) => !value)}><Search className="h-4 w-4" /></Button>
           <Button variant="ghost" size="sm" onClick={toggleFullscreen} aria-label={fullscreen ? "Sair da tela cheia" : "Tela cheia"} title={fullscreen ? "Sair da tela cheia" : "Tela cheia"}>{fullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}</Button>
           <Popover>
             <PopoverTrigger asChild>
@@ -389,6 +392,7 @@ function Reader() {
           <Button variant="ghost" size="sm" onClick={() => setZoom((z) => Math.min(3, z + 0.2))}><ZoomIn className="h-4 w-4" /></Button>
         </div>
       </div>
+      {searchOpen && ready && docRef.current && <ReaderBookSearch doc={docRef.current} onPage={(target) => { if (playing) { saveAudioPos(page, chunkRef.current, charRef.current); stop(); } setPage(target); }} onClose={() => setSearchOpen(false)} />}
       {q.error && <p className="p-10 text-center text-muted-foreground">{q.error.message}</p>}
       <div ref={wrapRef} className="flex-1 overflow-auto bg-muted p-2">
         {!ready && !q.error && <p className="p-10 text-center text-muted-foreground">Abrindo livro...</p>}

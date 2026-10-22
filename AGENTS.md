@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 - Store optional book covers as `books.cover_path` in the existing private books bucket; render them through the shared BookCover component using expiring signed URLs so subscription access policies remain authoritative.
+- Search book text locally through the reader's already-authorized PDF.js document, caching extracted text only while the search is open; this preserves private-file access and supports validated offline books without new services.
 - Reuse the shared Brand component across entry and authenticated pages; keep existing storage and service-worker keys during presentation rebrands so saved reading data remains accessible.
 - Store personal text highlights in owner-scoped book_highlights with normalized page rectangles; use PDF.js TextLayer for selection so zoom preserves placement and PDF files remain unchanged.
 - Resolve text taps against TextLayer word ranges and seek device utterances by character offset; do not treat dragged selections as playback commands, preserving annotation behavior.
