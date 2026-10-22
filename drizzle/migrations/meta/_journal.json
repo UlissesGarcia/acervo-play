@@ -57,6 +57,13 @@
       "when": 1792380002262,
       "tag": "0007_profile_reading_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792636616001,
+      "tag": "0008_new_book_notifications",
+      "breakpoints": true
     }
   ]
 }

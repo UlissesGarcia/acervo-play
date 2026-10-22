@@ -1,3 +1,5 @@
+- [ ] Notificar usuários a cada novo livro com avisos persistentes no sino e avisos no aparelho quando o app estiver aberto.
+- [ ] Conferir e completar bloqueio/liberação de titulares e familiares no ADM, com autorização e tratamento de erros.
 - [x] Adicionar busca por palavras e frases dentro do livro, com navegação direta à página encontrada; busca real levou da página 1 à 4, ausência de resultados e tela no celular verificadas; 15 testes passando.
 - [x] Adicionar lista de leituras por perfil no ADM com páginas visualizadas, página atual e tempo ativo; leitura real, persistência após recarregar, busca e apresentação no celular verificadas na conta administradora.
 - [x] Adicionar painel de últimos logins por usuário no ADM, incluindo perfis familiares; dados reais, busca e filtros verificados na conta administradora.
