@@ -27,7 +27,7 @@ export function useNewBookNotifications(userId?: string) {
 
 type Notices = ReturnType<typeof useNewBookNotifications>["data"];
 
-export function NewBookNotifications({ userId, notices, enabled }: { userId?: string; notices: Notices; enabled: boolean }) {
+export function NewBookNotifications({ userId, notices, enabled }: { userId: string | undefined; notices: Notices; enabled: boolean }) {
   const qc = useQueryClient();
   useEffect(() => {
     if (!userId || !enabled || !notices?.length) return;
