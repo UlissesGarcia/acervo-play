@@ -27,7 +27,7 @@ export function useNewBookNotifications(userId?: string) {
 
 type Notices = ReturnType<typeof useNewBookNotifications>["data"];
 
-export function NewBookNotifications({ userId, notices, enabled }: { userId: string | undefined; notices: Notices; enabled: boolean }) {
+export function NewBookNotifications({ userId, notices, enabled, deliveryOnly = false }: { userId: string | undefined; notices: Notices; enabled: boolean; deliveryOnly?: boolean }) {
   const qc = useQueryClient();
   useEffect(() => {
     if (!userId || !enabled || !notices?.length) return;
@@ -59,7 +59,7 @@ export function NewBookNotifications({ userId, notices, enabled }: { userId: str
     if (!error) void qc.invalidateQueries({ queryKey: ["book-notifications", userId] });
   }
 
-  if (!notices?.length) return null;
+  if (deliveryOnly || !notices?.length) return null;
   return <section className="space-y-3 border-b pb-4" aria-label="Novos livros">
     <h3 className="text-sm font-semibold">Novos livros</h3>
     <div className="max-h-72 space-y-3 overflow-y-auto">
