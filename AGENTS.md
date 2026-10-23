@@ -17,6 +17,8 @@
 - Apply reader brightness only to the rendered PDF canvas so navigation and narration highlights remain legible and book files are unchanged.
 - Resolve notification expiry through an authenticated server function; family profiles inherit their verified owner's subscription, while administrators receive no expiry alerts.
 - Keep the local notification worker separate from app-shell caching; local reminders require the app open, and background push must not be claimed until a push provider is linked.
+- Create per-profile new-book inbox entries atomically with a database INSERT trigger; owner-only reads and read receipts require subscription access, while device delivery uses the existing notification worker and polling.
+- Change account access through an authenticated admin-verified server function, protecting administrators from lockout; owner deactivation also gates family access through the existing access policy.
 - Narrate exclusively through browser SpeechSynthesis with installed device voices; use boundary events for word tracking and approximate timing only when absent, eliminating AI audio requests and costs.
 - Keep offline PDFs and device narration character offsets in IndexedDB scoped by verified profile and book; preserve legacy stores and keys so existing reading data remains accessible.
 - Limit offline reader access to the earlier of subscription expiry or seven days since online validation; offline files remain device-local and progress syncs on reconnect.

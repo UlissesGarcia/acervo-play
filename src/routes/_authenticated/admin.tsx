@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getMe } from "@/lib/session";
-import { createMember, deleteMember, setMemberPassword } from "@/lib/admin.functions";
+import { createMember, deleteMember, setMemberPassword, setMemberAccess } from "@/lib/admin.functions";
 import { AppHeader } from "@/components/AppHeader";
 import { BookCover } from "@/components/BookCover";
 import { AdminUserAccesses, userAccessQueryOptions } from "@/components/AdminUserAccesses";
@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, UserPlus, KeyRound, CalendarPlus, ImagePlus, Star } from "lucide-react";
+import { Trash2, UserPlus, KeyRound, CalendarPlus, ImagePlus, Star, LockKeyhole, UnlockKeyhole } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   loader: async ({ context }) => {
@@ -57,6 +57,19 @@ function Accounts() {
   const create = useServerFn(createMember);
   const del = useServerFn(deleteMember);
   const setPwd = useServerFn(setMemberPassword);
+  const setAccess = useServerFn(setMemberAccess);
+  const me = useQuery({ queryKey: ["me"], queryFn: getMe });
+  const [changingAccess, setChangingAccess] = useState<string | null>(null);
+  async function toggleAccess(id: string, active: boolean) {
+    if (active && !confirm("Bloquear o acesso deste usuário? Se for titular, os perfis familiares também perderão o acesso.")) return;
+    setChangingAccess(id);
+    try {
+      await setAccess({ data: { id, active: !active } });
+      await qc.invalidateQueries({ queryKey: ["profiles"] });
+      toast.success(active ? "Acesso bloqueado" : "Acesso liberado");
+    } catch (error) { toast.error((error as Error).message); }
+    finally { setChangingAccess(null); }
+  }
   const list = useQuery({
     queryKey: ["profiles"],
     queryFn: async () => (await supabase.from("profiles").select("*").order("created_at")).data ?? [],
@@ -135,7 +148,7 @@ function Accounts() {
                   <option value="mensal">Mensal</option><option value="anual">Anual</option>
                 </select>
                 <Button size="sm" variant="outline" onClick={() => renew(o.id, o.plan, o.expires_at)}><CalendarPlus className="h-4 w-4" /> Renovar</Button>
-                <Button size="sm" variant="outline" onClick={() => run(Promise.resolve(supabase.from("profiles").update({ active: !o.active }).eq("id", o.id)), o.active ? "Bloqueada" : "Liberada")}>{o.active ? "Bloquear" : "Liberar"}</Button>
+                {o.id !== me.data?.user.id && <Button size="sm" variant="outline" disabled={changingAccess !== null} onClick={() => void toggleAccess(o.id, o.active)}>{o.active ? <LockKeyhole className="h-4 w-4" /> : <UnlockKeyhole className="h-4 w-4" />}{o.active ? "Bloquear" : "Liberar"}</Button>}
                 <PwdButton onSet={(p) => run(setPwd({ data: { id: o.id, password: p } }), "Senha alterada")} />
                 <Button size="sm" variant="ghost" onClick={() => confirm("Excluir conta e perfis da família?") && run(del({ data: { id: o.id } }), "Excluída")}><Trash2 className="h-4 w-4 text-destructive" /></Button>
               </div>
@@ -143,9 +156,10 @@ function Accounts() {
             <div className="mt-3 border-t pt-3">
               <p className="text-xs font-semibold text-muted-foreground">FAMÍLIA ({kids.length}/3)</p>
               {kids.map((k) => (
-                <div key={k.id} className="mt-2 flex items-center justify-between text-sm">
-                  <span>{k.name} <span className="text-muted-foreground">{k.email}</span></span>
-                  <div className="flex gap-1">
+                <div key={k.id} className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="min-w-0 break-words">{k.name} <span className="break-all text-muted-foreground">{k.email}</span> {!k.active && <Badge variant="destructive">Bloqueado</Badge>}</span>
+                  <div className="flex flex-wrap gap-1">
+                    <Button size="sm" variant="outline" disabled={changingAccess !== null} onClick={() => void toggleAccess(k.id, k.active)}>{k.active ? <LockKeyhole className="h-4 w-4" /> : <UnlockKeyhole className="h-4 w-4" />}{k.active ? "Bloquear" : "Liberar"}</Button>
                     <PwdButton onSet={(p) => run(setPwd({ data: { id: k.id, password: p } }), "Senha alterada")} />
                     <Button size="sm" variant="ghost" onClick={() => run(del({ data: { id: k.id } }), "Removido")}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                   </div>
