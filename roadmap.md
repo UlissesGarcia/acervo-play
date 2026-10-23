@@ -1,3 +1,5 @@
+- [ ] Continuar narração com a tela bloqueada sem IA: verificar limites de vozes locais nos navegadores; se exigido, aguarda versão móvel com reprodução em segundo plano.
+- [x] Trocar o nome apresentado para Acervo Play, preservando identidade, dados de leitura e endereços de instalação.
 - [x] Notificar usuários a cada novo livro com avisos persistentes no sino e avisos no aparelho quando o app estiver aberto; dois envios reais geraram avisos para todos os 8 perfis, leitura persistiu após recarregar, testes passaram e livros de teste foram removidos.
 - [x] Completar bloqueio/liberação de titulares e familiares no ADM com autorização e tratamento de erros; bloqueio e restauração verificados no painel real, administradores protegidos e 6 testes passando. Acesso offline já validado mantém a validade existente até reconectar ou expirar.
 - [x] Adicionar busca por palavras e frases dentro do livro, com navegação direta à página encontrada; busca real levou da página 1 à 4, ausência de resultados e tela no celular verificadas; 15 testes passando.

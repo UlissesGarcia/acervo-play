@@ -7,9 +7,9 @@ import readingHero from "@/assets/reading-hero.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Acervo Digital — Leia. Ouça. Aprenda." },
+      { title: "Acervo Play — Leia. Ouça. Aprenda." },
       { name: "description", content: "Seu acervo de livros digitais, leitura em áudio e histórias para levar com você." },
-      { property: "og:title", content: "Acervo Digital — Leia. Ouça. Aprenda." },
+      { property: "og:title", content: "Acervo Play — Leia. Ouça. Aprenda." },
       { property: "og:description", content: "Livros digitais e leitura em áudio para descobrir novas histórias em qualquer tela." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -24,7 +24,7 @@ function Index() {
   return <div className="min-h-screen">
     <header className="border-b bg-background">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5">
-        <Link to="/" aria-label="Acervo Digital"><Brand /></Link>
+        <Link to="/" aria-label="Acervo Play"><Brand /></Link>
         <Button asChild variant="outline" className="border-primary/30"><Link to="/auth">Entrar <ArrowRight className="h-4 w-4" /></Link></Button>
       </div>
     </header>
@@ -33,7 +33,7 @@ function Index() {
       <div className="mx-auto flex min-h-[480px] max-w-6xl items-center px-6 py-12 sm:min-h-[550px] sm:px-10">
         <div className="max-w-lg">
           <BrandMark className="mb-5 h-16 w-24 text-hero-foreground" />
-          <h1 className="text-5xl font-medium leading-tight sm:text-6xl">Acervo Digital</h1>
+          <h1 className="text-5xl font-medium leading-tight sm:text-6xl">Acervo Play</h1>
           <p className="mt-4 font-serif text-xl sm:text-2xl">Leia. Ouça. Aprenda.</p>
           <div className="my-7 h-px w-14 bg-brand-gold" />
           <p className="max-w-xs font-serif text-2xl leading-relaxed sm:text-3xl">Mais do que livros,<br />um universo de possibilidades.</p>
@@ -52,8 +52,8 @@ function Index() {
     <section className="bg-secondary/50 px-6 py-12 text-center">
       <h2 className="font-serif text-3xl leading-snug">Grandes histórias<br />também se aprendem.</h2>
       <div className="mx-auto my-6 h-px w-12 bg-primary" />
-      <p className="text-xs font-medium uppercase text-primary">Acervo Digital</p>
+      <p className="text-xs font-medium uppercase text-primary">Acervo Play</p>
     </section>
-    <footer className="px-5 py-6 text-center text-xs text-muted-foreground">Acervo Digital · Leia. Ouça. Aprenda.</footer>
+    <footer className="px-5 py-6 text-center text-xs text-muted-foreground">Acervo Play · Leia. Ouça. Aprenda.</footer>
   </div>;
 }

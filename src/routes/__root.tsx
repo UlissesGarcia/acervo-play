@@ -59,7 +59,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#B55234" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { title: "Acervo Digital — Leia. Ouça. Aprenda." },
+      { title: "Acervo Play — Leia. Ouça. Aprenda." },
       { name: "description", content: "Sua biblioteca digital de livros em PDF." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -11,9 +11,9 @@ import { Link } from "@tanstack/react-router";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — Acervo Digital" },
-      { name: "description", content: "Acesse sua conta do Acervo Digital." },
-      { property: "og:title", content: "Entrar — Acervo Digital" },
+      { title: "Entrar — Acervo Play" },
+      { name: "description", content: "Acesse sua conta do Acervo Play." },
+      { property: "og:title", content: "Entrar — Acervo Play" },
       { property: "og:description", content: "Acesse sua biblioteca digital." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -47,7 +47,7 @@ function AuthPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-8 px-5 py-12">
-      <Link to="/" aria-label="Acervo Digital — Início"><Brand stacked /></Link>
+      <Link to="/" aria-label="Acervo Play — Início"><Brand stacked /></Link>
       <p className="font-serif text-lg">Leia. Ouça. Aprenda.</p>
       <form onSubmit={submit} className="w-full max-w-sm space-y-5 rounded-lg border bg-card p-7 shadow-sm">
         <div className="text-center">

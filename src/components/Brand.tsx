@@ -10,6 +10,6 @@ export function BrandMark({ className }: { className?: string }) {
 export function Brand({ className, stacked = false }: { className?: string; stacked?: boolean }) {
   return <span className={cn("inline-flex text-foreground", stacked ? "flex-col items-center gap-2" : "items-center gap-2.5", className)}>
     <BrandMark className={stacked ? "h-20 w-28" : "h-10 w-14"} />
-    <span className="text-center"><span className={cn("block font-serif font-medium leading-none", stacked ? "text-5xl sm:text-6xl" : "text-2xl")}>ACERVO</span><span className="brand-subtitle mt-1.5 block text-[10px] font-semibold text-primary">— D I G I T A L —</span></span>
+    <span className="text-center"><span className={cn("block font-serif font-medium leading-none", stacked ? "text-5xl sm:text-6xl" : "text-2xl")}>ACERVO</span><span className="brand-subtitle mt-1.5 block text-[10px] font-semibold text-primary">— P L A Y —</span></span>
   </span>;
 }
