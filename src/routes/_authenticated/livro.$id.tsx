@@ -18,7 +18,7 @@ import { useReadingActivity } from "@/hooks/use-reading-activity";
 import { ReaderBookSearch } from "@/components/ReaderBookSearch";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
-  head: () => ({ meta: [{ title: "Lendo — Acervo Digital" }, { name: "description", content: "Leitor de livros." }, { property: "og:title", content: "Lendo — Acervo Digital" }, { property: "og:description", content: "Leitor de livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Lendo — Acervo Play" }, { name: "description", content: "Leitor de livros." }, { property: "og:title", content: "Lendo — Acervo Play" }, { property: "og:description", content: "Leitor de livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Reader,
 });
 

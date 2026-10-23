@@ -69,7 +69,7 @@ function SuggestBook() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const parts = [`Olá! Gostaria de sugerir um livro para o Acervo Digital:`, `Título: ${title}`];
+    const parts = [`Olá! Gostaria de sugerir um livro para o Acervo Play:`, `Título: ${title}`];
     if (author.trim()) parts.push(`Autor: ${author}`);
     window.open(`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(parts.join("\n"))}`, "_blank");
     setOpen(false);
@@ -102,7 +102,7 @@ export function AppHeader({ isAdmin, name }: { isAdmin?: boolean | undefined; na
   return (
     <header className="sticky top-0 z-10 border-b bg-card/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-y-3 px-4 py-3">
-        <Link to="/biblioteca" aria-label="Acervo Digital — Biblioteca" className="shrink-0">
+        <Link to="/biblioteca" aria-label="Acervo Play — Biblioteca" className="shrink-0">
           <Brand />
         </Link>
         <div className="ml-auto flex items-center gap-0.5 sm:gap-2">

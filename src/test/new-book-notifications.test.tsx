@@ -24,7 +24,7 @@ describe("new book notifications", () => {
     const client = new QueryClient();
     const view = render(<QueryClientProvider client={client}><NewBookNotifications userId="profile-one" notices={[notice, { ...notice, id: "second", book_id: "book-two" }]} enabled /></QueryClientProvider>);
     await waitFor(() => expect(showNotification).toHaveBeenCalledTimes(2));
-    expect(showNotification).toHaveBeenCalledWith("Novo livro no Acervo Digital", expect.objectContaining({ data: { bookId: "book" } }));
+    expect(showNotification).toHaveBeenCalledWith("Novo livro no Acervo Play", expect.objectContaining({ data: { bookId: "book" } }));
     view.rerender(<QueryClientProvider client={client}><NewBookNotifications userId="profile-one" notices={[{ ...notice }]} enabled /></QueryClientProvider>);
     await waitFor(() => expect(localStorage.getItem("estante-notifications:profile-one:book:new")).toBe("delivered"));
     expect(showNotification).toHaveBeenCalledTimes(2);

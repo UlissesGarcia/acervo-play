@@ -10,9 +10,9 @@ import { KeyRound } from "lucide-react";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Redefinir senha — Acervo Digital" },
-      { name: "description", content: "Crie uma nova senha para sua conta do Acervo Digital." },
-      { property: "og:title", content: "Redefinir senha — Acervo Digital" },
+      { title: "Redefinir senha — Acervo Play" },
+      { name: "description", content: "Crie uma nova senha para sua conta do Acervo Play." },
+      { property: "og:title", content: "Redefinir senha — Acervo Play" },
       { property: "og:description", content: "Crie uma nova senha para sua conta." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

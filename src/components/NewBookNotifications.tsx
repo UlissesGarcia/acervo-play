@@ -41,7 +41,7 @@ export function NewBookNotifications({ userId, notices, enabled, deliveryOnly = 
           if (cancelled) return;
           const key = `estante-notifications:${userId}:book:${notice.id}`;
           if (notice.read_at || localStorage.getItem(key)) continue;
-          await worker.showNotification("Novo livro no Acervo Digital", {
+          await worker.showNotification("Novo livro no Acervo Play", {
             body: `${notice.title}${notice.author ? ` — ${notice.author}` : ""}`,
             icon: "/icon-512.png", tag: `book-${notice.id}`, data: { bookId: notice.book_id },
           });
