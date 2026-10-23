@@ -103,6 +103,20 @@ export const createMember = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const setMemberAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid(), active: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    if (data.id === context.userId) throw new Error("Você não pode bloquear a si mesmo");
+    const { data: targetAdmin, error: roleError } = await context.supabase.rpc("has_role", { _user_id: data.id, _role: "admin" });
+    if (roleError) throw new Error("Não foi possível verificar a conta.");
+    if (targetAdmin) throw new Error("Contas administradoras não podem ser bloqueadas");
+    const { data: profile, error } = await context.supabase.from("profiles").update({ active: data.active }).eq("id", data.id).select("id").single();
+    if (error || !profile) throw new Error("Não foi possível alterar o acesso.");
+    return { ok: true };
+  });
+
 export const deleteMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))

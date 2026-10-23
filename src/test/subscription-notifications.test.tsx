@@ -6,6 +6,7 @@ import { SubscriptionNotifications } from "@/components/SubscriptionNotification
 const { getNotice } = vi.hoisted(() => ({ getNotice: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => getNotice }));
 vi.mock("@/lib/notifications.functions", () => ({ getSubscriptionNotice: vi.fn() }));
+vi.mock("@/components/NewBookNotifications", () => ({ useNewBookNotifications: () => ({ data: [] }), NewBookNotifications: () => null }));
 
 afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); });
 

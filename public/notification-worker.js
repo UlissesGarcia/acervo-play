@@ -3,7 +3,9 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const existing = windows.find((client) => new URL(client.url).origin === self.location.origin);
-    if (existing) { await existing.focus(); await existing.navigate("/biblioteca"); }
-    else await self.clients.openWindow("/biblioteca");
+    const bookId = event.notification.data?.bookId;
+    const target = typeof bookId === "string" && /^[0-9a-f-]{36}$/i.test(bookId) ? `/livro/${bookId}` : "/biblioteca";
+    if (existing) { await existing.focus(); await existing.navigate(target); }
+    else await self.clients.openWindow(target);
   })());
 });

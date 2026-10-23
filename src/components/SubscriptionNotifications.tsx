@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getSubscriptionNotice } from "@/lib/notifications.functions";
 import { expiryNotice } from "@/lib/subscription-notices";
+import { NewBookNotifications, useNewBookNotifications } from "@/components/NewBookNotifications";
 
 type PermissionState = "idle" | "enabled" | "denied" | "unsupported" | "new-tab" | "error";
 
@@ -18,6 +19,8 @@ export function SubscriptionNotifications() {
   const [readId, setReadId] = useState<string | null>(null);
   const notice = now && data ? expiryNotice(data.expiresAt, data.active, now) : null;
   const key = data ? `estante-notifications:${data.userId}` : null;
+  const books = useNewBookNotifications(data?.userId);
+  const unread = !!books.data?.some((book) => !book.read_at) || !!(notice && readId !== notice.id);
 
   useEffect(() => {
     setNow(Date.now());
@@ -86,15 +89,19 @@ export function SubscriptionNotifications() {
   }
 
   return (
+    <>
+    <NewBookNotifications userId={data?.userId} notices={books.data} enabled={permission === "enabled"} deliveryOnly />
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="sm" className="relative shrink-0" aria-label="Notificações" title="Notificações">
-          {notice && readId !== notice.id ? <BellRing className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
-          {notice && readId !== notice.id && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />}
+          {unread ? <BellRing className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+          {unread && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] space-y-4">
         <h2 className="font-semibold">Notificações</h2>
+        {books.isError && <p role="alert" className="text-sm text-destructive">Não foi possível consultar os novos livros.</p>}
+        <NewBookNotifications userId={data?.userId} notices={books.data} enabled={false} />
         {isPending ? <p className="text-sm text-muted-foreground">Consultando vencimento…</p> : isError ? <p className="text-sm text-destructive">Não foi possível consultar o vencimento. Tente novamente.</p> : notice ? (
           <div className="space-y-2 border-b pb-4">
             <p className="text-sm font-medium">{notice.title}</p>
@@ -112,5 +119,6 @@ export function SubscriptionNotifications() {
         </div>
       </PopoverContent>
     </Popover>
+    </>
   );
 }
