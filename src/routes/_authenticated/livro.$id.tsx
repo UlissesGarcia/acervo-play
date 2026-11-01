@@ -16,6 +16,7 @@ import { useBookHighlights } from "@/components/ReaderHighlights";
 import { makeChunks, narrationTarget, type Word } from "@/lib/reader-narration";
 import { useReadingActivity } from "@/hooks/use-reading-activity";
 import { ReaderBookSearch } from "@/components/ReaderBookSearch";
+import { createBrowserNarrator, type BrowserNarrator, type DeviceSpeechOperation } from "@/lib/browser-narrator";
 
 export const Route = createFileRoute("/_authenticated/livro/$id")({
   head: () => ({ meta: [{ title: "Lendo — Acervo Play" }, { name: "description", content: "Leitor de livros." }, { property: "og:title", content: "Lendo — Acervo Play" }, { property: "og:description", content: "Leitor de livros." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -182,7 +183,7 @@ function Reader() {
   const resumeRef = useRef<{ page: number; chunk: number; char?: number; word?: number } | null>(null);
   const savedAudioRef = useRef<{ page: number; chunk: number; char?: number } | null>(null);
   const charRef = useRef(0);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const narratorRef = useRef<BrowserNarrator | null>(null);
   const hlRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -190,11 +191,13 @@ function Reader() {
   }, [user.id]);
   useEffect(() => { try { localStorage.setItem(`${PREF_KEY}:${user.id}`, JSON.stringify(prefs)); } catch {} }, [prefs, user.id]);
   useEffect(() => {
-    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
-    setSpeechSupported(true);
-    const update = () => setVoices(window.speechSynthesis.getVoices());
-    update(); window.speechSynthesis.addEventListener("voiceschanged", update);
-    return () => window.speechSynthesis.removeEventListener("voiceschanged", update);
+    const narrator = createBrowserNarrator();
+    narratorRef.current = narrator;
+    setSpeechSupported(narrator.supported);
+    const update = () => setVoices(narrator.getVoices());
+    update();
+    const unsubscribe = narrator.onVoicesChanged(update);
+    return () => { unsubscribe(); narrator.cancel(); narratorRef.current = null; };
   }, []);
   useEffect(() => { setActive(-1); }, [page]);
   useEffect(() => { hlRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [active]);
@@ -243,26 +246,23 @@ function Reader() {
 
   const stop = () => {
     tokenRef.current++;
-    window.speechSynthesis?.cancel();
-    utteranceRef.current = null;
+    narratorRef.current?.cancel();
     playingRef.current = false; setPlaying(false); setLoadingAudio(false); setActive(-1);
   };
 
   // Unlock the platform speech engine directly from the user's tap (not after PDF awaits).
   const activateSpeech = () => {
     if (!speechSupported) return;
-    window.speechSynthesis.cancel();
-    const warmup = new SpeechSynthesisUtterance(" ");
-    warmup.volume = 0;
-    window.speechSynthesis.speak(warmup);
+    narratorRef.current?.activate();
   };
 
   useEffect(() => {
     if (!playing || !ready || !docRef.current || !speechSupported) return;
+    const narrator = narratorRef.current;
+    if (!narrator) return;
     const token = ++tokenRef.current;
     const alive = () => token === tokenRef.current && playingRef.current;
-    let timer: ReturnType<typeof setInterval> | undefined;
-    let settle: (() => void) | undefined;
+    let operation: DeviceSpeechOperation | undefined;
     const advance = () => {
       if (!alive()) return;
       if (page < total) setPage(page + 1);
@@ -283,40 +283,23 @@ function Reader() {
         const chunk = chunks[i];
         if (!chunk || !alive()) return;
         if (!q.data || q.data.validUntil <= Date.now()) throw new Error("Conecte-se para validar sua assinatura.");
-        const installed = window.speechSynthesis.getVoices();
+        const installed = narrator.getVoices();
         const voice = selectDeviceVoice(installed, prefs.voice, !navigator.onLine);
         if (!navigator.onLine && !voice) throw new Error("Nenhuma voz local disponível. Instale uma voz no aparelho ou conecte-se à internet.");
         const offset = i === startAt ? Math.min(chunk.text.length - 1, Math.max(0, resume?.word !== undefined ? characterAtWord(chunk.text, resume.word) : resume?.char ?? 0)) : 0;
         chunkRef.current = i; charRef.current = offset;
         saveAudioPos(page, i, offset);
         setActive(chunk.start + wordAtCharacter(chunk.text, offset));
-        await new Promise<void>((resolve, reject) => {
-          settle = resolve;
-          const utterance = new SpeechSynthesisUtterance(chunk.text.slice(offset));
-          utteranceRef.current = utterance;
-          if (voice) utterance.voice = voice;
-          utterance.lang = voice?.lang ?? "pt-BR";
-          utterance.rate = deviceRate(rate, prefs.pace);
-          let hasBoundary = false;
-          const mark = (character: number) => {
+        operation = narrator.speak({
+          text: chunk.text.slice(offset), voice, rate: deviceRate(rate, prefs.pace),
+          onCharacter: (character) => {
             if (!alive()) return;
-            charRef.current = Math.min(chunk.text.length - 1, character);
+            charRef.current = Math.min(chunk.text.length - 1, offset + character);
             setActive(chunk.start + wordAtCharacter(chunk.text, charRef.current));
             saveAudioPos(page, i, charRef.current, false);
-          };
-          const clean = () => { clearInterval(timer); timer = undefined; utterance.onstart = utterance.onboundary = utterance.onend = utterance.onerror = null; };
-          utterance.onboundary = (event) => { hasBoundary = true; mark(offset + event.charIndex); };
-          utterance.onstart = () => {
-            const started = Date.now();
-            // Some device voices omit boundary events; use approximate progress only for those.
-            timer = setInterval(() => {
-              if (!hasBoundary) mark(offset + Math.floor((Date.now() - started) / 1000 * 13 * utterance.rate));
-            }, 100);
-          };
-          utterance.onend = () => { clean(); resolve(); };
-          utterance.onerror = (event) => { clean(); if (!alive() || event.error === "canceled" || event.error === "interrupted") resolve(); else reject(new Error("Não foi possível usar esta voz. Escolha outra voz do aparelho.")); };
-          window.speechSynthesis.speak(utterance);
+          },
         });
+        await operation.finished;
         if (!alive()) return;
         saveAudioPos(page, i + 1 < chunks.length ? i + 1 : 0, 0);
       }
@@ -324,12 +307,11 @@ function Reader() {
     })().catch((error) => { if (alive()) { setAudioError(error instanceof Error ? error.message : "Não foi possível narrar."); stop(); } });
     return () => {
       if (playingRef.current && token === tokenRef.current) resumeRef.current = { page, chunk: chunkRef.current, char: charRef.current };
-      tokenRef.current++; clearInterval(timer); settle?.();
-      window.speechSynthesis.cancel(); utteranceRef.current = null;
+      tokenRef.current++; operation?.cancel(); narrator.cancel();
     };
   }, [playing, page, ready, playbackVersion, rate, prefs, speechSupported, offline]);
 
-  useEffect(() => () => { tokenRef.current++; window.speechSynthesis?.cancel(); }, []);
+  useEffect(() => () => { tokenRef.current++; narratorRef.current?.cancel(); }, []);
 
   const togglePlay = () => {
     seekToken.current++;
@@ -355,7 +337,7 @@ function Reader() {
       const target = narrationTarget(makeChunks(ws), word);
       if (!target) return;
       tokenRef.current++;
-      window.speechSynthesis.cancel();
+      narratorRef.current?.cancel();
       const chunk = makeChunks(ws)[target.chunk];
       if (!chunk) return;
       resumeRef.current = { page: selectedPage, chunk: target.chunk, word: word - chunk.start };

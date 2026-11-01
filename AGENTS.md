@@ -19,7 +19,7 @@
 - Keep the local notification worker separate from app-shell caching; local reminders require the app open, and background push must not be claimed until a push provider is linked.
 - Create per-profile new-book inbox entries atomically with a database INSERT trigger; owner-only reads and read receipts require subscription access, while device delivery uses the existing notification worker and polling.
 - Change account access through an authenticated admin-verified server function, protecting administrators from lockout; owner deactivation also gates family access through the existing access policy.
-- Narrate exclusively through browser SpeechSynthesis with installed device voices; use boundary events for word tracking and approximate timing only when absent, eliminating AI audio requests and costs.
+- Keep foreground browser device speech behind `browser-narrator`; external mobile narration must satisfy the native-owned queue contract in `mobile-narration` before reader integration, because WebView suspension prevents JavaScript-driven background playback. Use only device voices with boundary tracking and no AI audio services.
 - Keep offline PDFs and device narration character offsets in IndexedDB scoped by verified profile and book; preserve legacy stores and keys so existing reading data remains accessible.
 - Limit offline reader access to the earlier of subscription expiry or seven days since online validation; offline files remain device-local and progress syncs on reconnect.
 - Generate the app-shell worker with vite-plugin-pwa, registering only in production outside preview contexts; preserve the notification worker and use NetworkFirst for navigation.
