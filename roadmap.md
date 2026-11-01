@@ -1,4 +1,4 @@
-- [ ] Continuar narração com a tela bloqueada sem IA: verificar limites de vozes locais nos navegadores; se exigido, aguarda versão móvel com reprodução em segundo plano.
+- [ ] Continuar narração com a tela bloqueada sem IA: bloqueado pela suspensão de SpeechSynthesis nos navegadores; continuidade confiável requer versão móvel com vozes do sistema e áudio em segundo plano, fora do aplicativo web atual.
 - [x] Trocar o nome apresentado para Acervo Play, preservando identidade, dados de leitura e endereços de instalação.
 - [x] Notificar usuários a cada novo livro com avisos persistentes no sino e avisos no aparelho quando o app estiver aberto; dois envios reais geraram avisos para todos os 8 perfis, leitura persistiu após recarregar, testes passaram e livros de teste foram removidos.
 - [x] Completar bloqueio/liberação de titulares e familiares no ADM com autorização e tratamento de erros; bloqueio e restauração verificados no painel real, administradores protegidos e 6 testes passando. Acesso offline já validado mantém a validade existente até reconectar ou expirar.
