@@ -52,7 +52,7 @@ describe("external mobile narration contract (not a native-device test)", () => 
   });
   it("rejects positions outside the supplied text", () => {
     expect(() => validateMobileQueue({ ...queue, startAt: { page: 1, chunk: 0, char: 9 } }, 1000)).toThrow();
-    expect(() => validateMobileQueue({ ...queue, chunks: [...queue.chunks, queue.chunks[0]] }, 1000)).toThrow();
+    expect(() => validateMobileQueue({ ...queue, chunks: [...queue.chunks, { page: 1, chunk: 0, text: "Olá mundo" }] }, 1000)).toThrow();
   });
   it("extracts all pages from an already-authorized PDF and skips pages without text", async () => {
     const chunks = await prepareMobileChunks({ numPages: 3, getPage: async (page) => ({ getTextContent: async () => ({ items: page === 2 ? [{}] : [{ str: page === 1 ? "Olá mundo" : "Última página" }] }) }) });

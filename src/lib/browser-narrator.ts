@@ -31,7 +31,7 @@ export function createBrowserNarrator() {
     },
     speak({ text, voice, rate, onCharacter }: {
       text: string;
-      voice?: SpeechSynthesisVoice;
+      voice?: SpeechSynthesisVoice | undefined;
       rate: number;
       onCharacter: (character: number) => void;
     }): DeviceSpeechOperation {
