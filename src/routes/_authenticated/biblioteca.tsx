@@ -42,7 +42,7 @@ function Library() {
       <div><AppHeader />
         <div className="mx-auto max-w-md p-10 text-center">
           <h1 className="text-2xl font-bold">Acesso indisponível</h1>
-          <p className="mt-2 text-muted-foreground">Sua assinatura está inativa ou expirada. Fale com o administrador para renovar.</p>
+          <p className="mt-2 text-muted-foreground">Sua assinatura está inativa ou expirada. Fale com o administrador para retomar seu acesso.</p>
         </div>
       </div>
     );
