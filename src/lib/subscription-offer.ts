@@ -4,6 +4,10 @@ export const subscriptionOffer = {
   referenceMonthlyAmountCents: 3990,
   advertisedDiscountPercent: 50,
   durationMonths: 12,
+  renewalMonthlyAmountCents: 3990,
+  familyProfiles: 3,
+  cancellation: "annual_commitment_review" as const,
+  planChangesEnabled: false,
   paymentMethods: ["credit_card_recurring", "pix_automatic"] as const,
 };
 

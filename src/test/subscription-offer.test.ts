@@ -15,4 +15,16 @@ describe("Subscription campaign", () => {
   it("offers recurring credit card and Pix Automático rather than manual Pix", () => {
     expect(subscriptionOffer.paymentMethods).toEqual(["credit_card_recurring", "pix_automatic"]);
   });
+  it("includes three family profiles", () => {
+    expect(subscriptionOffer.familyProfiles).toBe(3);
+  });
+  it("renews at R$ 39.90 monthly after the promotional year", () => {
+    expect(subscriptionOffer.renewalMonthlyAmountCents).toBe(3990);
+  });
+  it("requires cancellation review for the annual commitment", () => {
+    expect(subscriptionOffer.cancellation).toBe("annual_commitment_review");
+  });
+  it("does not offer upgrades or downgrades", () => {
+    expect(subscriptionOffer.planChangesEnabled).toBe(false);
+  });
 });
