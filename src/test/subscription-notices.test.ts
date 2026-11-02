@@ -11,6 +11,7 @@ describe("subscription expiry notices", () => {
   it("keeps the warning available until expiry", () => {
     expect(expiryNotice(at(0.1), true, now)?.days).toBe(1);
     expect(expiryNotice(at(3), true, now)?.body).toContain("3 dias");
+    expect(expiryNotice(at(3), true, now)?.body).not.toMatch(/renov/i);
   });
   it("does not warn for lifetime, blocked, expired or invalid accounts", () => {
     expect(expiryNotice(null, true, now)).toBeNull();
