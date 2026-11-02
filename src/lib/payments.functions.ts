@@ -12,7 +12,7 @@ export const beginCheckout = createServerFn({ method: "POST" })
     const price = prices.data?.[0];
     if (!price || price.unit_price?.amount !== "3990" || price.unit_price?.currency_code !== "BRL") throw new Error("Oferta ainda não disponível neste ambiente");
     const discounts = await paymentApi(data.environment, "/discounts?per_page=200");
-    const discount = discounts.data?.find((row: { custom_data?: { campaign?: string }; amount: string; currency_code: string; maximum_recurring_intervals: number; restrict_to?: string[] }) => row.custom_data?.campaign === "acervo_play_first_year" && row.amount === "2000" && row.currency_code === "BRL" && row.maximum_recurring_intervals === 12 && row.restrict_to?.includes(price.id));
+    const discount = discounts.data?.find((row: { custom_data?: { campaign?: string }; amount: string; currency_code: string; restrict_to?: string[] }) => row.custom_data?.campaign === "acervo_play_first_year" && row.amount === "2000" && row.currency_code === "BRL" && row.restrict_to?.includes(price.id));
     if (!discount) throw new Error("Desconto ainda não disponível neste ambiente");
     const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2,"0")).join("");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
