@@ -22,7 +22,7 @@ export function CheckoutButton() {
   }
   return <div className="space-y-4">
     {paymentEnvironment() === "sandbox" && <p className="border border-primary/30 bg-secondary p-3 text-sm">Modo de teste: sem cobranças reais. Contas de teste não liberam os livros privados.</p>}
-    <label className="flex items-start gap-3 text-sm leading-relaxed"><Checkbox checked={accepted} onCheckedChange={value => setAccepted(value === true)} className="mt-1" /><span>Aceito os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>, o compromisso de 12 meses e a renovação por R$ 39,90/mês após o primeiro ano.</span></label>
+    <label className="flex items-start gap-3 text-sm leading-relaxed"><Checkbox checked={accepted} onCheckedChange={value => setAccepted(value === true)} className="mt-1" /><span>Aceito os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.</span></label>
     <Button className="w-full" disabled={!accepted || loading} onClick={open}><CreditCard className="h-4 w-4" />{loading ? "Preparando..." : "Continuar para pagamento"}</Button>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </div>;
