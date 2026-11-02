@@ -1,7 +1,8 @@
-import { ArrowRight, BookOpen, Check, CreditCard, LockKeyhole, QrCode } from "lucide-react";
+import { ArrowRight, BookOpen, Check, CreditCard, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatOfferAmount, subscriptionOffer, subscriptionOfferTotalCents } from "@/lib/subscription-offer";
+import { CheckoutButton } from "@/components/CheckoutButton";
 
 export function SubscriptionOffer() {
   return (
@@ -34,8 +35,7 @@ export function SubscriptionOffer() {
         <p className="text-sm leading-relaxed text-muted-foreground">Compromisso de 12 meses. Após o primeiro ano, renovação automática por {formatOfferAmount(subscriptionOffer.renewalMonthlyAmountCents)}/mês. Cancelamentos sujeitos a análise, sem limitar seus direitos legais.</p>
         <p className="text-sm text-muted-foreground">Após a confirmação do pagamento, você poderá cadastrar seu nome, e-mail e senha de acesso.</p>
         <div className="border-t pt-4">
-          <Button className="w-full" disabled><LockKeyhole className="h-4 w-4" />Assinaturas em breve</Button>
-          <p role="status" className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">O pagamento ainda não está disponível. Nenhuma cobrança ou cadastro é realizado nesta página.</p>
+          <CheckoutButton />
         </div>
       </DialogContent>
     </Dialog>
