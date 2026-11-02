@@ -41,10 +41,6 @@ export function useScreenAwake(playing: boolean) {
         if (!disposed) setStatus("unavailable");
       } finally {
         requesting = false;
-        if (!disposed && document.visibilityState === "visible" && !lock) {
-          // A visibility change while requesting may have released the late lock.
-          // Retry on the next visibility event, not continuously after denial.
-        }
       }
     };
     const onVisibility = () => {
