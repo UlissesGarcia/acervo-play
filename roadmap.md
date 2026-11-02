@@ -1,4 +1,5 @@
-- [ ] Preparar integração do leitor com narração móvel e manter o áudio web existente; aguarda aprovação do escopo preparatório.
+- [x] Preparar contrato de narração móvel e separar comandos de fala web do leitor; 29 testes passaram e verificação automática sem erros. O contrato não está ativado no leitor e não implementa um motor nativo.
+- [ ] Verificar o leitor alterado na conta real: sessão automática da conta solicitante indisponível; aguarda login na prévia. Testes de fala/posição passaram, mas fluxo autenticado não foi verificado nesta entrega.
 - [ ] Entregar versão móvel com áudio contínuo ao bloquear a tela: requer implementação e compilação nativa Android/iOS fora do Lovable e testes em aparelhos reais; não disponível na prévia web.
 - [x] Trocar o nome apresentado para Acervo Play, preservando identidade, dados de leitura e endereços de instalação.
 - [x] Notificar usuários a cada novo livro com avisos persistentes no sino e avisos no aparelho quando o app estiver aberto; dois envios reais geraram avisos para todos os 8 perfis, leitura persistiu após recarregar, testes passaram e livros de teste foram removidos.
