@@ -1,5 +1,5 @@
 export function paymentEnvironment(): "sandbox" | "live" {
-  return import.meta.env.VITE_PAYMENTS_CLIENT_TOKEN?.startsWith("test_") ? "sandbox" : "live";
+  return import.meta.env["VITE_PAYMENTS_CLIENT_TOKEN"]?.startsWith("test_") ? "sandbox" : "live";
 }
 
 type CheckoutSdk = {
@@ -11,7 +11,7 @@ let initialized: Promise<CheckoutSdk> | undefined;
 export function loadCheckout() {
   if (initialized) return initialized;
   initialized = new Promise<CheckoutSdk>((resolve, reject) => {
-    const token = import.meta.env.VITE_PAYMENTS_CLIENT_TOKEN;
+    const token = import.meta.env["VITE_PAYMENTS_CLIENT_TOKEN"];
     if (!token) { reject(new Error("Pagamento indisponível")); return; }
     const script = document.createElement("script");
     script.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
