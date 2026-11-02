@@ -21,6 +21,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedBibliotecaRouteImport } from './routes/_authenticated/biblioteca'
 import { Route as AuthenticatedFavoritosRouteImport } from './routes/_authenticated/favoritos'
 import { Route as AuthenticatedMeusLivrosRouteImport } from './routes/_authenticated/meus-livros'
+import { Route as CheckoutSuccessRouteImport } from './routes/checkout/success'
 import { Route as AuthenticatedLivroIdRouteImport } from './routes/_authenticated/livro.$id'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 
@@ -83,6 +84,11 @@ const AuthenticatedMeusLivrosRoute = AuthenticatedMeusLivrosRouteImport.update({
   path: '/meus-livros',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const CheckoutSuccessRoute = CheckoutSuccessRouteImport.update({
+  id: '/checkout/success',
+  path: '/checkout/success',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedLivroIdRoute = AuthenticatedLivroIdRouteImport.update({
   id: '/livro/$id',
   path: '/livro/$id',
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/favoritos': typeof AuthenticatedFavoritosRoute
   '/meus-livros': typeof AuthenticatedMeusLivrosRoute
+  '/checkout/success': typeof CheckoutSuccessRoute
   '/livro/$id': typeof AuthenticatedLivroIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/favoritos': typeof AuthenticatedFavoritosRoute
   '/meus-livros': typeof AuthenticatedMeusLivrosRoute
+  '/checkout/success': typeof CheckoutSuccessRoute
   '/livro/$id': typeof AuthenticatedLivroIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
@@ -139,6 +147,7 @@ export interface FileRoutesById {
   '/_authenticated/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/_authenticated/favoritos': typeof AuthenticatedFavoritosRoute
   '/_authenticated/meus-livros': typeof AuthenticatedMeusLivrosRoute
+  '/checkout/success': typeof CheckoutSuccessRoute
   '/_authenticated/livro/$id': typeof AuthenticatedLivroIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
     | '/biblioteca'
     | '/favoritos'
     | '/meus-livros'
+    | '/checkout/success'
     | '/livro/$id'
     | '/api/public/payments/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -171,6 +181,7 @@ export interface FileRouteTypes {
     | '/biblioteca'
     | '/favoritos'
     | '/meus-livros'
+    | '/checkout/success'
     | '/livro/$id'
     | '/api/public/payments/webhook'
   id:
@@ -187,6 +198,7 @@ export interface FileRouteTypes {
     | '/_authenticated/biblioteca'
     | '/_authenticated/favoritos'
     | '/_authenticated/meus-livros'
+    | '/checkout/success'
     | '/_authenticated/livro/$id'
     | '/api/public/payments/webhook'
   fileRoutesById: FileRoutesById
@@ -200,6 +212,7 @@ export interface RootRouteChildren {
   ReembolsoRoute: typeof ReembolsoRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermosRoute: typeof TermosRoute
+  CheckoutSuccessRoute: typeof CheckoutSuccessRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
 }
 
@@ -289,6 +302,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMeusLivrosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/checkout/success': {
+      id: '/checkout/success'
+      path: '/checkout/success'
+      fullPath: '/checkout/success'
+      preLoaderRoute: typeof CheckoutSuccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/livro/$id': {
       id: '/_authenticated/livro/$id'
       path: '/livro/$id'
@@ -334,6 +354,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReembolsoRoute: ReembolsoRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermosRoute: TermosRoute,
+  CheckoutSuccessRoute: CheckoutSuccessRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
 }
 export const routeTree = rootRouteImport
