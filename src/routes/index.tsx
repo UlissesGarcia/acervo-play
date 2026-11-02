@@ -4,6 +4,7 @@ import { Brand, BrandMark } from "@/components/Brand";
 import { BookOpen, Headphones, Bookmark, ArrowRight } from "lucide-react";
 import readingHero from "@/assets/reading-hero.jpg";
 import { SubscriptionOffer } from "@/components/SubscriptionOffer";
+import { PublicFooter } from "@/components/PublicPage";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -55,6 +56,15 @@ function Index() {
       <div className="mx-auto my-6 h-px w-12 bg-primary" />
       <p className="text-xs font-medium uppercase text-primary">Acervo Play</p>
     </section>
-    <footer className="px-5 py-6 text-center text-xs text-muted-foreground">Acervo Play · Leia. Ouça. Aprenda.</footer>
+    <section className="mx-auto max-w-6xl px-6 py-12 sm:py-16">
+      <h2 className="font-serif text-3xl">Sua biblioteca digital, no seu ritmo</h2>
+      <div className="mt-6 grid gap-8 sm:grid-cols-2">
+        <div><h3 className="mb-3 font-serif text-xl">Leia e encontre novas histórias</h3><p className="leading-relaxed text-muted-foreground">Livros em PDF organizados por categorias, com busca por palavras e frases dentro do livro. Guarde seus favoritos, marque trechos e retome a página onde parou com seu perfil individual.</p></div>
+        <div><h3 className="mb-3 font-serif text-xl">Ouça com as vozes do aparelho</h3><p className="leading-relaxed text-muted-foreground">Narração por vozes disponíveis no dispositivo, sem créditos de inteligência artificial. Ajuste o ritmo e continue a leitura no computador ou celular. A disponibilidade de vozes varia por aparelho; áudio com a tela bloqueada não é garantido na versão web.</p></div>
+      </div>
+      <p className="mt-8 leading-relaxed text-muted-foreground">O acesso aos livros é reservado a contas autorizadas. Conheça a oferta de assinatura e as condições de contratação antes de fazer parte da comunidade.</p>
+      <Button asChild variant="outline" className="mt-6"><Link to="/precos">Ver preços e assinatura <ArrowRight className="h-4 w-4" /></Link></Button>
+    </section>
+    <PublicFooter />
   </div>;
 }
