@@ -1,3 +1,4 @@
+- [x] Manter a tela ligada durante a narração nos aparelhos compatíveis e liberar ao pausar/sair; aquisição, retorno à página, liberação tardia e indisponibilidade verificados em 6 testes; 14 testes com narração passaram. Verificação no aparelho real aguarda login na prévia e teste do usuário.
 - [x] Preparar contrato de narração móvel e separar comandos de fala web do leitor; 29 testes passaram e verificação automática sem erros. O contrato não está ativado no leitor e não implementa um motor nativo.
 - [ ] Verificar o leitor alterado na conta real: sessão automática da conta solicitante indisponível; aguarda login na prévia. Testes de fala/posição passaram, mas fluxo autenticado não foi verificado nesta entrega.
 - [ ] Entregar versão móvel com áudio contínuo ao bloquear a tela: requer implementação e compilação nativa Android/iOS fora do Lovable e testes em aparelhos reais; não disponível na prévia web.

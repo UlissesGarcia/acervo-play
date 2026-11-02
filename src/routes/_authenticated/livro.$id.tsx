@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { useBookHighlights } from "@/components/ReaderHighlights";
 import { makeChunks, narrationTarget, type Word } from "@/lib/reader-narration";
 import { useReadingActivity } from "@/hooks/use-reading-activity";
+import { useScreenAwake } from "@/hooks/use-screen-awake";
 import { ReaderBookSearch } from "@/components/ReaderBookSearch";
 import { createBrowserNarrator, type BrowserNarrator, type DeviceSpeechOperation } from "@/lib/browser-narrator";
 
@@ -164,6 +165,7 @@ function Reader() {
 
   // Device voice reading with word highlighting
   const [playing, setPlaying] = useState(false);
+  const screenAwake = useScreenAwake(playing);
   const [playbackVersion, setPlaybackVersion] = useState(0);
   const seekToken = useRef(0);
   const [rate, setRate] = useState(1);
@@ -400,6 +402,7 @@ function Reader() {
           {!speechSupported && <span className="text-xs text-muted-foreground">Narração indisponível neste navegador</span>}
           {playing && noText && <span className="text-xs text-muted-foreground">Página sem texto</span>}
           {audioError && <span className="w-full text-center text-xs text-destructive">{audioError}</span>}
+          {playing && screenAwake === "unavailable" && <span role="status" className="w-full text-center text-xs text-muted-foreground">O aparelho não permitiu manter a tela ligada. O bloqueio automático pode interromper o áudio.</span>}
         </div>
       )}
       {ready && (

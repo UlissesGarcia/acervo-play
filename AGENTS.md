@@ -20,6 +20,7 @@
 - Create per-profile new-book inbox entries atomically with a database INSERT trigger; owner-only reads and read receipts require subscription access, while device delivery uses the existing notification worker and polling.
 - Change account access through an authenticated admin-verified server function, protecting administrators from lockout; owner deactivation also gates family access through the existing access policy.
 - Keep foreground browser device speech behind `browser-narrator`; external mobile narration must satisfy the native-owned queue contract in `mobile-narration` before reader integration, because WebView suspension prevents JavaScript-driven background playback. Use only device voices with boundary tracking and no AI audio services.
+- Manage the reader's screen wake lock in `useScreenAwake` from narration playback state, releasing on pause/unmount and reacquiring on foreground return; browser denial must not interrupt speech or imply support for manual screen locking.
 - Keep offline PDFs and device narration character offsets in IndexedDB scoped by verified profile and book; preserve legacy stores and keys so existing reading data remains accessible.
 - Limit offline reader access to the earlier of subscription expiry or seven days since online validation; offline files remain device-local and progress syncs on reconnect.
 - Generate the app-shell worker with vite-plugin-pwa, registering only in production outside preview contexts; preserve the notification worker and use NetworkFirst for navigation.
