@@ -166,6 +166,53 @@ export type Database = {
         }
         Relationships: []
       }
+      checkout_orders: {
+        Row: {
+          created_at: string
+          customer_email: string | null
+          environment: string
+          id: string
+          paid_until: string | null
+          status: string
+          subscription_id: string | null
+          token_hash: string
+          transaction_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          customer_email?: string | null
+          environment: string
+          id?: string
+          paid_until?: string | null
+          status?: string
+          subscription_id?: string | null
+          token_hash: string
+          transaction_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_email?: string | null
+          environment?: string
+          id?: string
+          paid_until?: string | null
+          status?: string
+          subscription_id?: string | null
+          token_hash?: string
+          transaction_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       favorites: {
         Row: {
           book_id: string
