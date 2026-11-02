@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Brand, BrandMark } from "@/components/Brand";
 import { BookOpen, Headphones, Bookmark, ArrowRight } from "lucide-react";
 import readingHero from "@/assets/reading-hero.jpg";
+import { SubscriptionOffer } from "@/components/SubscriptionOffer";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -37,7 +38,7 @@ function Index() {
           <p className="mt-4 font-serif text-xl sm:text-2xl">Leia. Ouça. Aprenda.</p>
           <div className="my-7 h-px w-14 bg-brand-gold" />
           <p className="max-w-xs font-serif text-2xl leading-relaxed sm:text-3xl">Mais do que livros,<br />um universo de possibilidades.</p>
-          <Button asChild size="lg" variant="secondary" className="mt-8"><Link to="/auth">Acessar meu acervo <ArrowRight className="h-4 w-4" /></Link></Button>
+          <SubscriptionOffer />
         </div>
       </div>
     </section>
