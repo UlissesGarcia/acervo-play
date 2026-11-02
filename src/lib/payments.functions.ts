@@ -57,6 +57,5 @@ export const registerPaidAccount = createServerFn({ method: "POST" })
       const updated = await supabaseAdmin.from("profiles").update({ expires_at: order.paid_until }).eq("id", userId);
       if (updated.error) throw new Error("Conta criada; contate o suporte para liberar o acesso");
     }
-    await supabaseAdmin.auth.resetPasswordForEmail(data.email, { redirectTo: `${process.env["SITE_URL"] || "https://acervoplay.app"}/reset-password` });
     return { ok: true, testMode: data.environment === "sandbox" };
   });
