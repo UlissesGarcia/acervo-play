@@ -88,7 +88,7 @@ export const createMember = createServerFn({ method: "POST" })
     const exp = new Date();
     if (data.plan === "anual") exp.setFullYear(exp.getFullYear() + 1);
     else exp.setMonth(exp.getMonth() + 1);
-    const { error } = await supabaseAdmin.auth.admin.createUser({
+    const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
       email: data.email,
       password: data.password,
       email_confirm: true,
@@ -100,6 +100,16 @@ export const createMember = createServerFn({ method: "POST" })
       },
     });
     if (error) throw new Error(error.message);
+    if (!created.user) throw new Error("Não foi possível criar a conta");
+    const { error: profileError } = await supabaseAdmin.from("profiles").update({
+      owner_id: data.ownerId ?? null,
+      plan: data.plan ?? "mensal",
+      expires_at: data.ownerId ? null : exp.toISOString(),
+    }).eq("id", created.user.id);
+    if (profileError) {
+      await supabaseAdmin.auth.admin.deleteUser(created.user.id);
+      throw new Error("Não foi possível liberar a conta");
+    }
     return { ok: true };
   });
 
