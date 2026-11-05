@@ -1,24 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { tokenHash, verifyPaymentSignature } from "@/lib/payments.server";
 
-describe("Payment verification", () => {
-  it("rejects an unsigned payment", async () => {
-    expect(await verifyPaymentSignature('{}', null, 'test-secret')).toBe(false);
+const SECRET = "whsec_test_secret";
+
+async function sign(body: string, timestamp: number, secret = SECRET) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${timestamp}.${body}`));
+  return Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function request(body: string, signature: string | null) {
+  return new Request("https://example.org/api/public/payments/webhook?env=sandbox", {
+    method: "POST",
+    body,
+    headers: signature ? { "stripe-signature": signature } : {},
+  });
+}
+
+describe("Stripe webhook verification", () => {
+  it("rejects an unsigned event", async () => {
+    process.env.PAYMENTS_SANDBOX_WEBHOOK_SECRET = SECRET;
+    const { verifyWebhook } = await import("@/lib/stripe.server");
+    await expect(verifyWebhook(request("{}", null), "sandbox")).rejects.toThrow();
   });
   it("accepts valid signatures and rejects changed payloads", async () => {
-    const body = '{"event_type":"transaction.completed"}';
-    const timestamp = Math.floor(Date.now()/1000);
-    const key = await crypto.subtle.importKey("raw",new TextEncoder().encode("test-secret"),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
-    const mac = await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(`${timestamp}:${body}`));
-    const hash = Array.from(new Uint8Array(mac),b=>b.toString(16).padStart(2,"0")).join("");
-    expect(await verifyPaymentSignature(body,`ts=${timestamp};h1=${hash}`,"test-secret")).toBe(true);
-    expect(await verifyPaymentSignature('{}',`ts=${timestamp};h1=${hash}`,"test-secret")).toBe(false);
-    expect(await verifyPaymentSignature(body,`ts=${timestamp};h1=${hash}`,"test-secret",Date.now()+360000)).toBe(false);
+    process.env.PAYMENTS_SANDBOX_WEBHOOK_SECRET = SECRET;
+    const { verifyWebhook } = await import("@/lib/stripe.server");
+    const body = '{"type":"checkout.session.completed","data":{"object":{}}}';
+    const timestamp = Math.floor(Date.now() / 1000);
+    const hash = await sign(body, timestamp);
+    const event = await verifyWebhook(request(body, `t=${timestamp},v1=${hash}`), "sandbox");
+    expect(event.type).toBe("checkout.session.completed");
+    await expect(verifyWebhook(request("{}", `t=${timestamp},v1=${hash}`), "sandbox")).rejects.toThrow("Invalid webhook signature");
+    await expect(verifyWebhook(request(body, `t=${timestamp},v1=${await sign(body, timestamp, "wrong")}`), "sandbox")).rejects.toThrow("Invalid webhook signature");
   });
-  it("stores a digest instead of a claim token", async () => {
-    const digest = await tokenHash('a'.repeat(64));
-    expect(digest).toHaveLength(64);
-    expect(digest).not.toBe('a'.repeat(64));
-    expect(digest).not.toBe(await tokenHash('b'.repeat(64)));
+  it("rejects stale timestamps", async () => {
+    process.env.PAYMENTS_SANDBOX_WEBHOOK_SECRET = SECRET;
+    const { verifyWebhook } = await import("@/lib/stripe.server");
+    const body = "{}";
+    const timestamp = Math.floor(Date.now() / 1000) - 600;
+    const hash = await sign(body, timestamp);
+    await expect(verifyWebhook(request(body, `t=${timestamp},v1=${hash}`), "sandbox")).rejects.toThrow("too old");
   });
 });

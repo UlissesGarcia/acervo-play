@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { checkoutStatus, registerPaidAccount } from "@/lib/payments.functions";
-import { paymentEnvironment } from "@/lib/payment-checkout";
+import { paymentEnvironment } from "@/lib/stripe";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/checkout/success")({ head: () => publicPageHead("Confirmação da assinatura", "Confirmação do pagamento e criação da conta Acervo Play."), component: CheckoutSuccess });
