@@ -5,7 +5,7 @@ export const subscriptionOffer = {
   advertisedDiscountPercent: 50,
   familyProfiles: 3,
   planChangesEnabled: false,
-  paymentMethods: ["credit_card_recurring", "pix_automatic"] as const,
+  paymentMethods: ["credit_card_recurring"] as const,
 };
 
 export function formatOfferAmount(cents: number) {
