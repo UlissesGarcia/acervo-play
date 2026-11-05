@@ -56,6 +56,6 @@ function CheckoutSuccess() {
         <div><Label htmlFor="paid-password">Criar senha</Label><Input id="paid-password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /></div>
         <div><Label htmlFor="paid-confirm">Confirmar senha</Label><Input id="paid-confirm" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} /></div>
         <Button disabled={busy}>{busy ? "Criando..." : "Criar minha conta"}</Button>
-      </form> : token && <p role="status">Aguardando confirmação do pagamento. A confirmação de Pix pode levar mais tempo; esta página verifica automaticamente.</p>}
+      </form> : token && <p role="status">Aguardando confirmação do pagamento. Esta página verifica automaticamente.</p>}
   </PublicPage>;
 }
