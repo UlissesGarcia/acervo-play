@@ -18,12 +18,12 @@ function request(body: string, signature: string | null) {
 
 describe("Stripe webhook verification", () => {
   it("rejects an unsigned event", async () => {
-    process.env.PAYMENTS_SANDBOX_WEBHOOK_SECRET = SECRET;
+    process.env["PAYMENTS_SANDBOX_WEBHOOK_SECRET"] = SECRET;
     const { verifyWebhook } = await import("@/lib/stripe.server");
     await expect(verifyWebhook(request("{}", null), "sandbox")).rejects.toThrow();
   });
   it("accepts valid signatures and rejects changed payloads", async () => {
-    process.env.PAYMENTS_SANDBOX_WEBHOOK_SECRET = SECRET;
+    process.env["PAYMENTS_SANDBOX_WEBHOOK_SECRET"] = SECRET;
     const { verifyWebhook } = await import("@/lib/stripe.server");
     const body = '{"type":"checkout.session.completed","data":{"object":{}}}';
     const timestamp = Math.floor(Date.now() / 1000);
@@ -34,7 +34,7 @@ describe("Stripe webhook verification", () => {
     await expect(verifyWebhook(request(body, `t=${timestamp},v1=${await sign(body, timestamp, "wrong")}`), "sandbox")).rejects.toThrow("Invalid webhook signature");
   });
   it("rejects stale timestamps", async () => {
-    process.env.PAYMENTS_SANDBOX_WEBHOOK_SECRET = SECRET;
+    process.env["PAYMENTS_SANDBOX_WEBHOOK_SECRET"] = SECRET;
     const { verifyWebhook } = await import("@/lib/stripe.server");
     const body = "{}";
     const timestamp = Math.floor(Date.now() / 1000) - 600;

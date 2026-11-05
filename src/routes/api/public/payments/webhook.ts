@@ -54,7 +54,7 @@ async function handleCheckoutCompleted(env: StripeEnv, session: any) {
   const paidUntil = subscriptionPeriodEnd(subscription);
   if (!paidUntil) throw new Error("Missing paid period");
   const price = subscription.items?.data?.[0]?.price;
-  const priceKey = price?.lookup_key ?? price?.metadata?.lovable_external_id;
+  const priceKey = price?.lookup_key ?? price?.metadata?.["lovable_external_id"];
   if (priceKey !== "acervo_play_monthly") return;
   const admin = await getAdmin();
   await markOrderPaid(admin, env, { sessionId: session.id }, {

@@ -35,7 +35,7 @@ export const beginCheckout = createServerFn({ method: "POST" })
         line_items: [{ price: price.id, quantity: 1 }],
         mode: "subscription",
         ui_mode: "embedded_page",
-        return_url: `${process.env.VITE_SITE_URL ?? "https://acervoplay.app"}/checkout/success`,
+        return_url: `${process.env["VITE_SITE_URL"] ?? "https://acervoplay.app"}/checkout/success`,
         locale: "pt-BR",
         automatic_tax: { enabled: true },
         metadata: { orderId: order.data.id },
