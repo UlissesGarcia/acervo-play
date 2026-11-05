@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Check, CreditCard, QrCode } from "lucide-react";
+import { ArrowRight, BookOpen, Check, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatOfferAmount, subscriptionOffer } from "@/lib/subscription-offer";
@@ -29,7 +29,6 @@ export function SubscriptionOffer() {
           <li className="flex items-center gap-2"><Check className="h-4 w-4 shrink-0 text-primary" />Acesso ao acervo digital</li>
           <li className="flex items-center gap-2"><Check className="h-4 w-4 shrink-0 text-primary" />Titular e até {subscriptionOffer.familyProfiles} perfis familiares</li>
           <li className="flex items-center gap-2"><CreditCard className="h-4 w-4 shrink-0 text-primary" />Cartão de crédito recorrente</li>
-          <li className="flex items-center gap-2"><QrCode className="h-4 w-4 shrink-0 text-primary" />Pix Automático com autorização única</li>
         </ul>
         <p className="text-sm text-muted-foreground">Após a confirmação do pagamento, você poderá cadastrar seu nome, e-mail e senha de acesso.</p>
         <div className="border-t pt-4">

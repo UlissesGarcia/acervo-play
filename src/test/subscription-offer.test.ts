@@ -9,8 +9,8 @@ describe("Subscription campaign", () => {
   it("retains the requested 50 percent campaign", () => {
     expect(subscriptionOffer.advertisedDiscountPercent).toBe(50);
   });
-  it("offers recurring credit card and Pix Automático rather than manual Pix", () => {
-    expect(subscriptionOffer.paymentMethods).toEqual(["credit_card_recurring", "pix_automatic"]);
+  it("offers recurring credit card as the subscription method", () => {
+    expect(subscriptionOffer.paymentMethods).toEqual(["credit_card_recurring"]);
   });
   it("includes three family profiles", () => {
     expect(subscriptionOffer.familyProfiles).toBe(3);

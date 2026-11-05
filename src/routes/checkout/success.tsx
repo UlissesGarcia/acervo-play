@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { checkoutStatus, registerPaidAccount } from "@/lib/payments.functions";
-import { paymentEnvironment } from "@/lib/payment-checkout";
+import { paymentEnvironment } from "@/lib/stripe";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/checkout/success")({ head: () => publicPageHead("Confirmação da assinatura", "Confirmação do pagamento e criação da conta Acervo Play."), component: CheckoutSuccess });
@@ -56,6 +56,6 @@ function CheckoutSuccess() {
         <div><Label htmlFor="paid-password">Criar senha</Label><Input id="paid-password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /></div>
         <div><Label htmlFor="paid-confirm">Confirmar senha</Label><Input id="paid-confirm" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} /></div>
         <Button disabled={busy}>{busy ? "Criando..." : "Criar minha conta"}</Button>
-      </form> : token && <p role="status">Aguardando confirmação do pagamento. A confirmação de Pix pode levar mais tempo; esta página verifica automaticamente.</p>}
+      </form> : token && <p role="status">Aguardando confirmação do pagamento. Esta página verifica automaticamente.</p>}
   </PublicPage>;
 }
