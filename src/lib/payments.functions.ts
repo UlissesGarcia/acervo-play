@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestUrl } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 const environmentSchema = z.enum(["sandbox", "live"]);
@@ -35,7 +36,7 @@ export const beginCheckout = createServerFn({ method: "POST" })
         line_items: [{ price: price.id, quantity: 1 }],
         mode: "subscription",
         ui_mode: "embedded_page",
-        return_url: `${process.env["VITE_SITE_URL"] ?? "https://acervoplay.app"}/checkout/success`,
+        return_url: `${getRequestUrl().origin}/checkout/success`,
         locale: "pt-BR",
         metadata: { orderId: order.data.id },
         subscription_data: { metadata: { orderId: order.data.id } },
@@ -95,6 +96,7 @@ export const registerPaidAccount = createServerFn({ method: "POST" })
       user_metadata: { name: data.name },
     });
     if (created.error || !created.data.user) {
+      console.error("registerPaidAccount createUser failed:", created.error?.message, created.error?.code, created.error?.status);
       throw new Error("Não foi possível criar a conta. Se já possui conta, fale com o suporte para vincular o pagamento.");
     }
     const userId = created.data.user.id;
