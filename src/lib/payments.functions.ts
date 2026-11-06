@@ -96,6 +96,7 @@ export const registerPaidAccount = createServerFn({ method: "POST" })
       user_metadata: { name: data.name },
     });
     if (created.error || !created.data.user) {
+      console.error("registerPaidAccount createUser failed:", created.error?.message, created.error?.code, created.error?.status);
       throw new Error("Não foi possível criar a conta. Se já possui conta, fale com o suporte para vincular o pagamento.");
     }
     const userId = created.data.user.id;
