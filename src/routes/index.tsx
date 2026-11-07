@@ -15,9 +15,9 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "Livros digitais e leitura em áudio para descobrir novas histórias em qualquer tela." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:url", content: "https://acervo-play.lovable.app/" },
+      { property: "og:url", content: "https://acervoplay.app/" },
     ],
-    links: [{ rel: "canonical", href: "https://acervo-play.lovable.app/" }],
+    links: [{ rel: "canonical", href: "https://acervoplay.app/" }],
   }),
   component: Index,
 });
