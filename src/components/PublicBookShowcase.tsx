@@ -12,7 +12,7 @@ export function PublicBookShowcase() {
         <div className="mt-10 grid gap-x-10 gap-y-10 lg:grid-cols-2">
           {publicBookPreviews.map((book) => (
             <article key={book.id} className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-5 border-t pt-6 sm:grid-cols-[128px_minmax(0,1fr)] sm:gap-6">
-              <BookCover path={null} title={book.title} author={book.author} />
+              <BookCover path={null} title={book.title} author={book.author} small />
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase text-primary">{book.category}</p>
                 <h3 className="mt-2 break-words font-serif text-xl leading-snug sm:text-2xl">{book.title}</h3>
