@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ launch icon: terracotta Acervo Play mark within the 192dp splash icon circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:scaleX="1.35"
+        android:scaleY="1.35"
+        android:translateX="63"
+        android:translateY="82.575">
+        <path
+            android:pathData="M60,5v31M50,13v15M40,20v6M70,13v15M80,20v6"
+            android:strokeColor="@color/acervo_terracotta"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="@color/acervo_terracotta"
+            android:pathData="M60,75C43,48 25,34 17,33L10,51C30,51 47,59 60,75ZM60,75C77,48 95,34 103,33L110,51C90,51 73,59 60,75Z" />
+        <path
+            android:fillColor="@color/acervo_terracotta"
+            android:pathData="M60,82C39,63 21,61 7,62L3,72C23,69 42,73 60,86C78,73 97,69 117,72L113,62C99,61 81,63 60,82Z" />
+        <path
+            android:fillColor="@color/acervo_terracotta"
+            android:pathData="M60,69C49,44 32,28 23,26L19,32C38,41 50,55 60,69ZM60,69C71,44 88,28 97,26L101,32C82,41 70,55 60,69Z" />
+    </group>
+</vector>

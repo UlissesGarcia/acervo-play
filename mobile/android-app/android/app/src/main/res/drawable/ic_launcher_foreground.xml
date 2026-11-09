@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Acervo Play mark (src/components/Brand.tsx) centered inside the 66dp adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.5"
+        android:scaleY="0.5"
+        android:translateX="24"
+        android:translateY="31.25">
+        <path
+            android:pathData="M60,5v31M50,13v15M40,20v6M70,13v15M80,20v6"
+            android:strokeColor="@color/acervo_cream"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="@color/acervo_cream"
+            android:pathData="M60,75C43,48 25,34 17,33L10,51C30,51 47,59 60,75ZM60,75C77,48 95,34 103,33L110,51C90,51 73,59 60,75Z" />
+        <path
+            android:fillColor="@color/acervo_cream"
+            android:pathData="M60,82C39,63 21,61 7,62L3,72C23,69 42,73 60,86C78,73 97,69 117,72L113,62C99,61 81,63 60,82Z" />
+        <path
+            android:fillColor="@color/acervo_cream"
+            android:pathData="M60,69C49,44 32,28 23,26L19,32C38,41 50,55 60,69ZM60,69C71,44 88,28 97,26L101,32C82,41 70,55 60,69Z" />
+    </group>
+</vector>

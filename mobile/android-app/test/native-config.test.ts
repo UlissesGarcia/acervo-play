@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -42,5 +42,51 @@ describe('Android native packaging and security', () => {
     const plugins = JSON.parse(read('app/src/main/assets/capacitor.plugins.json'));
     expect(plugins.map((plugin: { pkg: string }) => plugin.pkg).sort()).toEqual(['@aparajita/capacitor-secure-storage', '@capacitor/app']);
     expect(read('app/capacitor.build.gradle')).toContain("implementation project(':aparajita-capacitor-secure-storage')");
+  });
+});
+const res = (path: string) => join(import.meta.dirname, '../android/app/src/main/res', path);
+const pngSize = (path: string) => { const data = readFileSync(path); return [data.readUInt32BE(16), data.readUInt32BE(20)]; };
+const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 } as const;
+
+describe('Acervo Play native brand resources', () => {
+  it('uses the brand palette for the icon and launch screen', () => {
+    const colors = read('app/src/main/res/values/colors.xml');
+    expect(colors).toContain('<color name="acervo_terracotta">#B55234</color>');
+    expect(colors).toContain('<color name="acervo_cream">#F9F5ED</color>');
+    expect(read('app/src/main/res/values/ic_launcher_background.xml')).toContain('#B55234');
+  });
+  it('declares an adaptive icon with brand foreground and themed monochrome layer', () => {
+    for (const file of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
+      const xml = read(`app/src/main/res/mipmap-anydpi-v26/${file}`);
+      expect(xml).toContain('<foreground android:drawable="@drawable/ic_launcher_foreground"/>');
+      expect(xml).toContain('<monochrome android:drawable="@drawable/ic_launcher_foreground"/>');
+    }
+    expect(read('app/src/main/res/drawable/ic_launcher_foreground.xml')).toContain('M60,5v31M50,13v15');
+  });
+  it('removes the default Capacitor icon and placeholder splash images', () => {
+    expect(existsSync(res('drawable-v24/ic_launcher_foreground.xml'))).toBe(false);
+    expect(existsSync(res('drawable/ic_launcher_background.xml'))).toBe(false);
+    expect(existsSync(res('drawable/splash.png'))).toBe(false);
+  });
+  it('provides legacy icons and splash artwork for every screen density', () => {
+    for (const [name, scale] of Object.entries(densities)) {
+      expect(pngSize(res(`mipmap-${name}/ic_launcher.png`))).toEqual([48 * scale, 48 * scale]);
+      expect(pngSize(res(`mipmap-${name}/ic_launcher_round.png`))).toEqual([48 * scale, 48 * scale]);
+      expect(pngSize(res(`drawable-${name}/splash_content.png`))).toEqual([288 * scale, 320 * scale]);
+      expect(pngSize(res(`drawable-${name}/splash_branding.png`))).toEqual([200 * scale, 80 * scale]);
+    }
+    expect(pngSize(join(import.meta.dirname, '../android/app/src/main/ic_launcher-playstore.png'))).toEqual([512, 512]);
+  });
+  it('shows the brand on cream at launch, with the slogan on Android 12 and later', () => {
+    const base = read('app/src/main/res/values/styles.xml');
+    const v31 = read('app/src/main/res/values-v31/styles.xml');
+    for (const xml of [base, v31]) {
+      expect(xml).toContain('<item name="windowSplashScreenBackground">@color/acervo_cream</item>');
+      expect(xml).toContain('<item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>');
+      expect(xml).toContain('<item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>');
+    }
+    expect(base).toContain('<item name="android:windowBackground">@drawable/launch_splash</item>');
+    expect(v31).toContain('<item name="android:windowSplashScreenBrandingImage">@drawable/splash_branding</item>');
+    expect(read('app/src/main/AndroidManifest.xml')).toContain('android:theme="@style/AppTheme.NoActionBarLaunch"');
   });
 });
