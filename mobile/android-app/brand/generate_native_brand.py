@@ -76,6 +76,9 @@ async def render(browser, html: str, width: float, height: float, scale: float, 
     context = await browser.new_context(viewport={"width": int(width), "height": int(height)}, device_scale_factor=scale)
     tab = await context.new_page()
     await tab.set_content(html, wait_until="networkidle")
+    await tab.evaluate(
+        "Promise.all(['500 20px \"Playfair Display\"','italic 20px \"Playfair Display\"','600 12px Montserrat'].map(f => document.fonts.load(f, 'Leia Ouça ACERVO PLAY')))"
+    )
     await tab.evaluate("document.fonts.ready")
     ok = await tab.evaluate(
         "document.fonts.check('500 20px \"Playfair Display\"') && document.fonts.check('italic 20px \"Playfair Display\"') && document.fonts.check('600 12px Montserrat')"
