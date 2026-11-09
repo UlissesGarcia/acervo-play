@@ -38,6 +38,50 @@ Foram encontrados biblioteca, leitor PDF, narração por vozes do aparelho, favo
 
 Build local compatível com Capacitor, chamadas seguras ao servidor, persistência de sessão, recuperação de senha, botão Voltar/links, validade offline, PDF.js no WebView, voz local, notificações, tela cheia/tela ligada, compilação assinada e revisão da Google Play. A eliminação do checkout não resolve essas compatibilidades.
 
+## Integração com a infraestrutura existente — diagnóstico de 9/11/2026
+
+**Viável, sem duplicar banco, usuários ou autenticação. Ainda não implementada nem validada em Android.** Foram examinados o código e, por consultas somente de leitura, a função de acesso, a criação de perfis e as políticas atualmente instaladas no Lovable Cloud. Nenhum dado, usuário, política, configuração de autenticação, checkout ou webhook foi alterado. Não houve build ou teste em aparelho nesta revisão.
+
+### O que já pode ser reutilizado
+
+| Requisito | Situação confirmada |
+|---|---|
+| Mesmas contas e senhas | Login existente por e-mail/senha. Android autenticará no mesmo serviço, mantendo o mesmo identificador de usuário; não haverá cadastro móvel ou migração de contas. A sessão do navegador não é transferida ao aplicativo. |
+| Perfis autorizados | `profiles` mantém identidade e vínculo familiar por `owner_id`. As políticas permitem consultar o próprio perfil e, ao titular, seus familiares. Cada familiar continua usando seu login individual; não há troca automática para a identidade de outro familiar. |
+| Assinatura e bloqueios | `has_access` executa no banco: administrador tem acesso; demais perfis exigem perfil e titular ativos e vencimento do titular no futuro. Não inferir acesso pelo plano ou pelo token salvo no aparelho. |
+| Biblioteca e arquivos | Livros, categorias e emissão de URLs de PDFs/capas privados exigem acesso autorizado. O leitor utiliza URLs assinadas de PDF por uma hora; manter o bucket privado e a mesma sessão autorizada. |
+| Dados pessoais de leitura | `favorites`, `book_highlights` e `reading_progress` já persistem por usuário/livro no mesmo banco. Android deverá ler e gravar essas mesmas linhas, sem copiar para outra estrutura. |
+| Pagamentos | O Android consultará o direito de acesso registrado no servidor. Não consultará Stripe, não incluirá seu SDK, checkout ou credenciais. O checkout web, os webhooks e suas atualizações de assinatura ficam intactos. |
+
+**Evidências principais:** `src/lib/session.ts` (`getMe`), `src/lib/notifications.functions.ts` (`getSubscriptionNotice` autenticada), `src/routes/_authenticated/route.tsx`, `src/start.ts`, `src/routes/_authenticated/livro.$id.tsx`, `src/components/ReaderHighlights.tsx`, `src/lib/reader-cache.ts` e políticas instaladas das tabelas e arquivos privados. A função atual `handle_new_user` atribui apenas o papel comum de usuário; não promove administrador pela criação de conta.
+
+### Ajustes necessários, somente após autorização
+
+1. **Cliente Android isolado.** Criar o build local Reader com Capacitor, login como entrada e apenas telas de consumo. Reutilizar identidade visual e recursos sem importar a árvore comercial ou Stripe. Manter build e publicação web inalterados.
+2. **Conexão autenticada ao servidor publicado.** O cliente de dados pode utilizar a sessão existente com as mesmas políticas. Já as funções TanStack pressupõem o servidor da aplicação: não funcionam simplesmente copiando arquivos para o Android. Provar transporte suportado, Bearer, origem e proteção CSRF. Não chamar manualmente URLs internas de RPC, aceitar qualquer origem ou desativar segurança. Se for necessária uma interface HTTP específica, apresentar seu escopo e obter autorização antes de adicioná-la; ela usará a mesma autenticação, regras e banco, não um segundo serviço de contas.
+3. **Sessão própria do aplicativo.** Integrar login/renovação/logout ao mesmo serviço, com armazenamento privado adequado ao Android, sem salvar a senha. A primeira tela será login; persistência de sessão não deve criar entrada silenciosa que ignore essa decisão. Isolar cache e consultas por identidade e não expor dados de outro perfil ao sair ou entrar novamente. Não editar clientes gerados da integração.
+4. **Estado de acesso confirmado no servidor.** Reutilizar `has_access` e a lógica de titular/familiar de `getSubscriptionNotice`; esta última é uma consulta de aviso de vencimento, não um contrato completo de autorização (inclusive administradores não recebem aviso). Preparar consulta autenticada mínima com identidade/perfil permitido, acesso e validade, sem dados de pagamento. Verificar ao entrar, voltar ao primeiro plano, reconectar e antes de obter novos arquivos; negar acesso diante de erro de validação online. Não aceitar IDs de usuário/titular enviados pelo cliente como prova de autorização.
+5. **Sincronização entre dispositivos.** Reutilizar as tabelas atuais e invalidar/recarregar consultas após alterações e retorno ao aplicativo. Progresso já compara datas locais/remotas, mas precisa tratar falhas e conflitos de gravação; a página e o trecho de áudio são remotos, enquanto o deslocamento exato por caractere e preferências de voz permanecem locais. Favoritos e marcações não possuem fila offline hoje. Planejar fila durável por perfil com repetição segura, exclusões e resolução de conflitos, sem escrever no banco nesta análise. Para progresso, preservar a posição salva mais recentemente, não simplesmente a maior página, pois o leitor pode voltar páginas. Para dados locais que não cabem no esquema atual, manter o limite documentado ou solicitar aprovação específica; não adicionar colunas silenciosamente.
+6. **Arquivos privados e offline.** Downloads só após acesso confirmado; cache Android é separado do navegador e não um segundo banco de usuários. Preservar prazo máximo existente: menor entre vencimento e sete dias da validação online. O guard atual depende de validação online, portanto entrada offline de sessão previamente autorizada precisa de adaptação controlada; primeiro login não funciona offline. Bloqueios online devem ser respeitados ao revalidar. Não prometer bloqueio instantâneo sem rede: arquivos já baixados ou URLs já emitidas não são revogados automaticamente. Avaliar proteção e limpeza do cache Android sem apagar cache web existente.
+7. **Recuperação de senha e navegação.** Preparar retorno seguro ao aplicativo ou utilitário sem comércio. O fluxo atual usa a origem web; eventual mudança de configuração de autenticação exigirá autorização específica. Testar Voltar, links diretos, notificações, logo e suporte para não abrir pagamentos ou páginas comerciais.
+
+**Diferença importante nas políticas atuais:** favoritos e progresso exigem propriedade do usuário, mas não exigem assinatura ativa; livros, PDFs e marcações exigem acesso. Isso não torna os PDFs públicos. Preservar essas políticas e verificar acesso nas operações do Reader; não afirmar que todas as tabelas possuem a mesma regra de assinatura. Eventual endurecimento das políticas será um pedido separado, nunca uma alteração implícita desta integração.
+
+### Plano de validação antes de considerar a integração pronta
+
+- Login com conta já existente, sem criação de usuário; perfil e biblioteca corretos no Android.
+- Titular e familiar autorizados; bloqueio do titular restringe familiar; vencimento e bloqueio retornam estado neutro sem oferta comercial. Não bloquear contas reais para testes sem autorização: usar testes isolados e contas de revisão autorizadas.
+- Favoritar, marcar e mudar a página em um dispositivo; confirmar leitura do mesmo estado no outro, inclusive remoção de marcação/favorito e reconexão após falha.
+- Expiração/renovação da sessão, logout e separação dos dados entre perfis; nenhuma credencial privilegiada ou Stripe no pacote Android.
+- PDF privado não acessível sem autorização; testar cache vencido, reconexão e limites de URLs assinadas sem relaxar políticas.
+- Regressão do site, sem compra real ou alteração de checkout/webhook. Testes web não substituem validação final em Android físico.
+
+### Arquivos adicionais previstos para esta integração
+
+Além do pacote móvel listado adiante, prever adaptadores de autenticação, acesso e sincronização em `mobile/android-app/src/`; testes específicos nesse pacote e documentação em `docs/android-capacitor.md`. Reutilização de lógica pode exigir extração controlada de partes do leitor e de `src/lib/reader-cache.ts`, sem mudar o comportamento web. Um contrato completo de acesso pode exigir novo módulo autenticado de servidor ao lado de `src/lib/notifications.functions.ts`; seu transporte remoto será definido na prova técnica. Se exigir endpoints ou ajustes em `src/start.ts`, apresentar a necessidade antes de implementar, preservando o middleware atual. **Não estão previstos migrations, alteração de dados/políticas, checkout, webhooks, configurações Stripe ou troca do serviço de autenticação.**
+
+**Decisão solicitada:** autorizar a preparação isolada e prova da conexão Android ao serviço existente, incluindo o contrato autenticado mínimo de acesso quando seu transporte for confirmado. A sincronização offline completa e compatibilidade nativa continuam etapas seguintes do mesmo plano, sem mudanças proibidas ou publicação automática.
+
 ## 1. Framework e estrutura encontrados
 
 | Item | Evidência no projeto |
