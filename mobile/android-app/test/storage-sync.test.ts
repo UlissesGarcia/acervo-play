@@ -20,7 +20,10 @@ describe('native session storage', () => {
   });
   it('fails closed when native storage fails without plaintext fallback', async () => {
     const store = createSessionStorage(true, async () => { throw new Error('Keystore unavailable'); });
-    await expect(store.setItem('auth', 'fixture-session')).rejects.toThrow('Keystore unavailable');
+    const error = await store.setItem('auth', 'fixture-session').catch(e => e);
+    expect(error.name).toBe('SecureStorageError');
+    expect((error.cause as Error).message).toBe('Keystore unavailable');
+    expect(await store.getItem('auth').catch(() => 'rejected')).toBe('rejected');
   });
 });
 describe('reading synchronization', () => {
