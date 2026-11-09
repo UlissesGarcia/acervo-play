@@ -4,7 +4,10 @@ import { Brand } from '@/components/Brand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useEffect, useState } from 'react';
-import { authorizedLibrary, readerCloud, verifiedAccess } from '../lib/cloud';
+import { authorizedLibrary, favoriteIds, readerCloud, verifiedAccess, setFavorite, syncProgress } from '../lib/cloud';
+import { Heart } from 'lucide-react';
+import { sessionStorage } from '../lib/secure-storage';
+import { progressKey } from '../lib/sync';
 
 const libraryOptions = (userId: string) => queryOptions({ queryKey: ['android-library', userId], queryFn: authorizedLibrary, staleTime: 0 });
 export const Route = createFileRoute('/biblioteca')({
@@ -38,18 +41,29 @@ function Library() {
   const navigate = useNavigate();
   const { data } = useSuspenseQuery(libraryOptions(access.userId));
   const [search, setSearch] = useState('');
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { void favoriteIds().then(setFavorites).catch(() => setError('Não foi possível carregar favoritos.')); void syncProgress(access.userId).catch(() => {}); }, [access.userId]);
+  async function favorite(id: string) {
+    setBusy(true); setError('');
+    try { const enabled = !favorites.includes(id); await setFavorite(id, enabled); setFavorites(await favoriteIds()); }
+    catch { setError('Não foi possível atualizar o favorito.'); } finally { setBusy(false); }
+  }
   useEffect(() => {
     const revalidate = () => { if (document.visibilityState === 'visible') void queryClient.invalidateQueries({ queryKey: ['android-library', access.userId] }); };
     document.addEventListener('visibilitychange', revalidate); window.addEventListener('online', revalidate);
     return () => { document.removeEventListener('visibilitychange', revalidate); window.removeEventListener('online', revalidate); };
   }, [access.userId, queryClient]);
-  async function logout() { await queryClient.cancelQueries(); queryClient.clear(); await readerCloud().auth.signOut(); await navigate({ to: '/', replace: true }); }
-  const books = data.books.filter(book => `${book.title} ${book.author ?? ''}`.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
+  async function logout() { await queryClient.cancelQueries(); queryClient.clear(); await sessionStorage.removeItem(progressKey(access.userId)); await readerCloud().auth.signOut({ scope: 'local' }); await navigate({ to: '/', replace: true }); }
+  const books = data.books.filter(book => (!onlyFavorites || favorites.includes(book.id)) && `${book.title} ${book.author ?? ''}`.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
   return <div className="min-h-dvh">
     <header className="flex items-center justify-between gap-3 border-b px-5 py-4"><Brand /><Button variant="ghost" onClick={logout}>Sair</Button></header>
-    <main className="mx-auto max-w-6xl px-5 py-7"><h1 className="text-2xl font-medium">Biblioteca</h1>
+    <main className="mx-auto max-w-6xl px-5 py-7"><div className="flex items-center justify-between gap-3"><h1 className="text-2xl font-medium">Biblioteca</h1><Button variant={onlyFavorites ? 'default' : 'outline'} aria-pressed={onlyFavorites} onClick={() => setOnlyFavorites(value => !value)}><Heart className="size-4" />Favoritos</Button></div>
+      {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
       <Input className="mt-5 max-w-xl" aria-label="Buscar livro" placeholder="Buscar por livros ou autores..." value={search} onChange={e => setSearch(e.target.value)} />
-      <div className="mt-7 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-5">{books.map(book => <article key={book.id}><Cover path={book.cover_path} title={book.title} /><h2 className="mt-2 break-words text-sm font-semibold">{book.title}</h2><p className="text-xs text-muted-foreground">{book.author}</p></article>)}</div>
+      <div className="mt-7 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-5">{books.map(book => <article key={book.id}><Cover path={book.cover_path} title={book.title} /><h2 className="mt-2 break-words text-sm font-semibold">{book.title}</h2><p className="text-xs text-muted-foreground">{book.author}</p><div className="mt-2 flex items-center gap-1"><Button variant="outline" size="sm" className="min-w-0 flex-1" onClick={() => navigate({ to: '/livro/$id', params: { id: book.id } })}>Ler</Button><Button variant="ghost" size="icon" disabled={busy} aria-label={`Favoritar ${book.title}`} title="Favoritar" aria-pressed={favorites.includes(book.id)} onClick={() => favorite(book.id)}><Heart className={favorites.includes(book.id) ? 'size-4 fill-primary text-primary' : 'size-4'} /></Button></div></article>)}</div>
       {!books.length && <p className="mt-10 text-muted-foreground">Nenhum livro encontrado.</p>}
     </main>
   </div>;

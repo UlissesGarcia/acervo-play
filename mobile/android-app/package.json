@@ -11,12 +11,15 @@
     "android:open": "cap open android"
   },
   "dependencies": {
-    "@capacitor/core": "8.6.0",
+    "@aparajita/capacitor-secure-storage": "^8.0.1",
     "@capacitor/android": "8.6.0",
+    "@capacitor/app": "8",
+    "@capacitor/core": "8.6.0",
     "@supabase/supabase-js": "2.117.3",
     "@tanstack/react-query": "5.101.1",
     "@tanstack/react-router": "1.170.41",
     "@tanstack/react-start": "1.168.60",
+    "pdfjs-dist": "4.10.38",
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },
