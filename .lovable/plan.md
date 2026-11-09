@@ -22,6 +22,10 @@ Ambos: mesmos usuários, permissões, livros privados e progresso no Lovable Clo
 - Navegação Android limitada às telas de consumo e utilitários estritamente necessários. URLs comerciais não serão carregadas nem abertas externamente pelo app, inclusive por links diretos, logo, menu, notificações ou botão Voltar.
 - Exclusão do comércio será específica da distribuição Android, não remoção de componentes, rotas, oferta ou Stripe do site.
 
+### Recursos confirmados e limites do acervo atual
+
+Foram encontrados biblioteca, leitor PDF, narração por vozes do aparelho, favoritos, Meus livros, busca, marcações, progresso, mudança de senha e permissões por perfil. **Não foi encontrado um módulo de cursos nem um catálogo separado de audiolivros**; o áudio atual é narração do texto dos livros. Também não há tela autônoma de troca/gestão de perfis para leitores: preservar logins e permissões individuais existentes, sem apresentar funções novas como prontas. Cursos ou catálogo de áudio separado exigiriam pedido e plano próprios.
+
 ## O que fica mais simples
 
 - Não incluir SDK Stripe, formulário de pagamento, retorno de checkout, token de compra ou cadastro pós-pagamento no bundle Android.
@@ -80,6 +84,10 @@ Existe `src/lib/mobile-narration.ts` e `docs/mobile-narration.md`, mas são um c
 | Notificações | Os avisos internos podem continuar online. Notification/Service Worker web não equivalem a notificações Android. Notificação com app fechado exige integração específica; não está implementada. |
 | WhatsApp e links | Auditar suporte e sugestões para que não direcionem a compras. Links comerciais bloqueados; apenas destinos necessários e permitidos podem abrir externamente, sem acesso à ponte nativa. Não carregar o site comercial como forma de recuperação ou suporte. |
 
+**Pontos concretos a adaptar:** o logo de `/auth` hoje leva a `/`; o rodapé público inclui `/precos`; páginas legais usam o shell comercial; o botão global WhatsApp e “Sugira um livro” abrem destinos externos. O Reader App precisa de versões de navegação/utilitários sem comércio, preservando essas versões web. O painel administrativo não é uma tela de consumo: permanece disponível no site, com as mesmas permissões, sem entrar no bundle Reader.
+
+**Atenção ao offline:** o guard atual em `src/routes/_authenticated/route.tsx` chama `getUser()` online. Não basta copiar o cache de PDFs para garantir entrada sem internet. A versão Android precisa permitir somente leitura previamente autorizada dentro da validade já existente, sem login inicial novo offline ou ampliação de permissões; validar expiração e identidade antes de abrir o cache. Não enfraquecer a validação no servidor para contornar essa limitação.
+
 ## 5. Impedimentos e decisões antes da versão Google Play
 
 ### A. Servidor versus arquivos locais
@@ -114,6 +122,7 @@ Antes do envio, verificar direitos de distribuição dos PDFs e capas, privacida
 - Configurar nome **Acervo Play** e application ID **`com.ulissesgarcia.acervoplay`**.
 - Adicionar Capacitor core, CLI e Android em versões compatíveis e fixadas, sem atualizações gerais do projeto.
 - Criar entrada móvel de login e lista explícita de rotas de consumo, mantendo identidade e telas existentes sem carregar landing page. Implementar restrição de navegação também para links diretos e retornos.
+- Rotas de consumo previstas: `/biblioteca`, `/favoritos`, `/meus-livros` e `/livro/:id`; utilitários de login/recuperação/privacidade sem rodapé comercial. `/`, `/precos`, checkout e `/admin` não fazem parte da distribuição Reader. Links diretos a livros não pulam a tela inicial de login.
 - Provar um build móvel local sem importar Stripe, oferta ou árvore comercial; configuração de desenvolvimento remota, se necessária à investigação, fica fora do release e não carrega a página comercial.
 - Validar chamadas autenticadas ao servidor publicado antes de avançar. Se exigirem mudanças proibidas, documentar bloqueio e pedir autorização específica.
 - Gerar projeto Android e validar origem permitida, sessão, login, Voltar, leitor e disponibilidade das APIs em aparelho. Não fazer compras; testar login com contas existentes autorizadas.
