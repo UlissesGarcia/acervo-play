@@ -81,7 +81,7 @@ async def render(browser, html: str, width: float, height: float, scale: float, 
     )
     await tab.evaluate("document.fonts.ready")
     ok = await tab.evaluate(
-        "document.fonts.check('500 20px \"Playfair Display\"') && document.fonts.check('italic 20px \"Playfair Display\"') && document.fonts.check('600 12px Montserrat')"
+        "['500 20px \"Playfair Display\"','italic 20px \"Playfair Display\"','600 12px Montserrat'].every(f => document.fonts.check(f, 'Leia Ouça ACERVO PLAY'))"
     )
     if not ok:
         raise RuntimeError("Brand fonts did not load")
