@@ -14,7 +14,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: "aplicativo para celular"
+        working-directory: mobile/android-app
 
     steps:
       - name: Baixar o projeto
@@ -56,7 +56,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Acervo-Play-APK
-          path: "aplicativo para celular/android/app/build/outputs/apk/debug/*.apk"
+          path: mobile/android-app/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
           
