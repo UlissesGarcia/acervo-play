@@ -12,7 +12,7 @@ export default defineConfig({
   plugins: [
     tanstackStart({
       spa: { enabled: true, maskPath: '/', prerender: { outputPath: '/index.html' } },
-      router: { routesDirectory: './src/routes', generatedRouteTree: './src/routeTree.gen.ts' },
+      router: { routesDirectory: './routes', generatedRouteTree: './routeTree.gen.ts' },
     }),
     react(),
     tailwindcss(),
