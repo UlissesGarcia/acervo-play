@@ -1,10 +1,38 @@
-# Acervo Play — diagnóstico e plano para Android com Capacitor
+# Acervo Play — Android Reader App com Capacitor
 
 ## Resumo do diagnóstico
 
-**É possível preparar um aplicativo Android com Capacitor, mas este projeto não é uma SPA estática pronta para copiar para o Android.** Ele depende de um servidor publicado. Além disso, o checkout Stripe de uma assinatura de livros digitais precisa de uma avaliação específica das regras da Google Play antes de entrar no aplicativo distribuído pela loja.
+**O Android será exclusivamente um aplicativo de consumo para assinantes, com login e senha como primeira tela.** Não incluirá página comercial, planos, preços, checkout, Stripe nem links ou botões para pagamentos externos. O site comercial e seus pagamentos continuam intactos fora do aplicativo.
 
-Nenhum código, dependência, configuração Android, banco de dados, autenticação ou Stripe foi alterado nesta análise. Não foi executado um novo build. Foram executados 34 testes existentes em oito arquivos; todos passaram. Esses testes não comprovam funcionamento em Android. Não havia artefatos de build nem registros de build/erro disponíveis neste ambiente para confirmar uma compilação final atual.
+Esta decisão simplifica pagamentos e revisão da loja, mas não transforma o projeto em uma SPA estática: o aplicativo continua dependendo do servidor publicado para validar identidade, assinatura, permissões e acesso aos arquivos privados.
+
+Nenhum código de aplicação, dependência, configuração Android, banco de dados, autenticação ou Stripe foi alterado nesta análise; apenas o plano e registros de requisitos foram atualizados. Não foi executado um novo build. Na análise anterior, 34 testes existentes em oito arquivos passaram; isso não comprova funcionamento em Android. Não havia artefatos de build nem registros de build/erro disponíveis naquele ambiente para confirmar uma compilação final atual.
+
+## Arquitetura Reader App aprovada como direção
+
+```text
+Android: login → validação no servidor → biblioteca → leitor e recursos existentes
+Web: página comercial → Stripe → cadastro → biblioteca (sem alterações)
+Ambos: mesmos usuários, permissões, livros privados e progresso no Lovable Cloud
+```
+
+- Cada início do aplicativo apresenta login/senha; pode reutilizar armazenamento seguro da sessão, mas não navegar automaticamente à biblioteca antes da ação de entrada. Sem cadastro comercial no Android.
+- Após entrar, disponibilizar conteúdo e recursos já implementados, respeitando as permissões de cada perfil.
+- Bloqueio ou vencimento apresentam estado neutro de acesso indisponível, sem oferta, preço ou instrução/link para comprar fora do app.
+- Navegação Android limitada às telas de consumo e utilitários estritamente necessários. URLs comerciais não serão carregadas nem abertas externamente pelo app, inclusive por links diretos, logo, menu, notificações ou botão Voltar.
+- Exclusão do comércio será específica da distribuição Android, não remoção de componentes, rotas, oferta ou Stripe do site.
+
+## O que fica mais simples
+
+- Não incluir SDK Stripe, formulário de pagamento, retorno de checkout, token de compra ou cadastro pós-pagamento no bundle Android.
+- Não integrar Play Billing nem programas alternativos para este fluxo sem compras dentro do app.
+- Não adaptar 3DS, webhooks ou preços para Android; permanecem exclusivamente no serviço web existente.
+- Não migrar contas, dados, PDFs, permissões ou serviços; reutilizar os já existentes.
+- Menos rotas e links Android, com login como entrada única e nenhuma dependência da página principal comercial.
+
+## O que ainda precisa ser resolvido
+
+Build local compatível com Capacitor, chamadas seguras ao servidor, persistência de sessão, recuperação de senha, botão Voltar/links, validade offline, PDF.js no WebView, voz local, notificações, tela cheia/tela ligada, compilação assinada e revisão da Google Play. A eliminação do checkout não resolve essas compatibilidades.
 
 ## 1. Framework e estrutura encontrados
 
@@ -42,15 +70,15 @@ Existe `src/lib/mobile-narration.ts` e `docs/mobile-narration.md`, mas são um c
 | Login por e-mail e senha | Pode funcionar em WebView HTTPS com sessão própria. Validar persistência, renovação do token, logout e bloqueio do perfil. A sessão do navegador não migra automaticamente para o app. Não há login Google implementado na tela atual. |
 | Recuperação de senha | Usa `window.location.origin` e fluxo de recuperação web. Hoje pode continuar no site, mas retornar diretamente ao app exige links Android e callbacks específicos; não estão implementados. Não alterar configurações de autenticação nesta etapa. |
 | Banco, perfis e arquivos privados | Permanecem no Lovable Cloud. Não migrar dados, alterar políticas nem colocar credenciais privilegiadas no aplicativo. Leituras já autorizadas são reutilizáveis; chamadas de servidor precisam continuar alcançando o serviço publicado. |
-| Funções de servidor | SSR, administração, avisos e pagamentos não executam dentro do Android. Com arquivos locais, RPC relativo, origem, CORS/CSRF e envio de Bearer precisam de solução comprovada; não desabilitar proteções para fazê-los funcionar. |
-| Stripe e webhooks | Devem permanecer no servidor/site. Tecnicamente, WebView precisa validar iframe, autenticação 3DS e retorno. O token de cadastro pós-pagamento fica em `sessionStorage`; abrir outro navegador ou reiniciar pode perder o contexto. Não afirmar que o fluxo Android funciona antes de testar. |
+| Funções de servidor | SSR e validações não executam dentro do Android. Com arquivos locais, RPC relativo, origem, CORS/CSRF e envio de Bearer precisam de solução comprovada; não desabilitar proteções para fazê-los funcionar. Verificar acesso online no servidor e preservar prazo offline existente, sem simular assinatura ativa. |
+| Stripe e webhooks | Exclusivamente no site/servidor existente; nenhum checkout, preço, SDK Stripe, cadastro pós-pagamento ou link de compra no Android. Não precisam de adaptação móvel. |
 | Navegação | Reutilizar TanStack Router; testar botão Voltar do Android, recarga, links externos, retorno ao app e rotas protegidas. Não substituir o roteador. |
 | Leitura, busca e marcações | PDF.js é compatível em princípio com WebView moderno. Testar worker, livros grandes, seleção por toque, zoom e persistência. Manter PDFs privados. |
 | Offline e progresso | IndexedDB é por origem e instalação; dados do navegador não aparecem automaticamente no app. Preservar chaves e isolamento por perfil. Testar quota, armazenamento, abertura sem rede e validade até o menor prazo entre vencimento e sete dias desde validação online. |
 | Narração | `speechSynthesis` do navegador não tem funcionamento garantido no WebView Android. Capacitor sozinho não cria TTS nativo ou áudio com tela bloqueada. Preservar fala web e implementar adaptador Android se necessário, com vozes locais e contrato existente. |
 | Tela ligada/tela cheia | Wake Lock e Fullscreen web variam no WebView; validar e adicionar ponte nativa somente para Android quando necessário. |
 | Notificações | Os avisos internos podem continuar online. Notification/Service Worker web não equivalem a notificações Android. Notificação com app fechado exige integração específica; não está implementada. |
-| WhatsApp e links | Validar abertura no aplicativo externo/navegador e retorno, sem permitir navegação arbitrária com acesso à ponte nativa. |
+| WhatsApp e links | Auditar suporte e sugestões para que não direcionem a compras. Links comerciais bloqueados; apenas destinos necessários e permitidos podem abrir externamente, sem acesso à ponte nativa. Não carregar o site comercial como forma de recuperação ou suporte. |
 
 ## 5. Impedimentos e decisões antes da versão Google Play
 
@@ -60,18 +88,17 @@ O caminho usual de produção do Capacitor é empacotar arquivos web locais com 
 
 `server.url: "https://acervoplay.app"` é uma possibilidade técnica de protótipo que preserva a origem web e permite investigar o leitor sem copiar SSR. **A documentação do Capacitor destina essa opção a desenvolvimento/live reload, não a uma configuração recomendada de produção.** Não tratar esse protótipo como versão pronta para publicação. Ele também depende da disponibilidade do site e exige restrição rigorosa da ponte nativa à origem confiável.
 
-Uma versão de produção com interface local exigirá um build móvel separado e integração segura com o servidor publicado. Essa etapa pode exigir adaptações nas fronteiras de servidor/origem que estão fora da autorização atual. Caso sejam necessárias, apresentar o escopo e pedir autorização específica, sem modificar autenticação ou Stripe silenciosamente.
+Uma versão de produção com interface local exigirá um build móvel separado, com entrada própria de login e somente telas de consumo, e integração segura com o servidor publicado. A lista de rotas e o bundle móvel não devem importar a árvore completa da web, pois ela inclui comércio e pagamentos. Reutilizar componentes de leitura e estilos não significa importar toda a aplicação web.
 
-### B. Pagamentos de conteúdo digital na Google Play
+Primeiro validar um cliente TanStack móvel separado e os mecanismos suportados de chamada ao servidor. Se a arquitetura exigir adaptações de servidor, origem ou configuração de autenticação, parar e apresentar escopo específico: não contornar CORS/CSRF, inventar chamadas HTTP a RPC interno nem alterar configurações sob a autorização atual. `webDir` só será definido após obter `index.html` e assets locais comprovadamente funcionais. `server.url` não é o atalho de release deste plano.
 
-A regra geral exige Google Play Billing para assinaturas digitais compradas dentro do aplicativo. **Copiar a página principal e seu checkout Stripe para o app não demonstra conformidade.**
+### B. Consumo de conteúdo na Google Play
 
-Possibilidades a decidir antes da distribuição:
+A direção escolhida é aplicativo somente para consumir conteúdo já adquirido fora do app. Isso elimina a necessidade de incluir Stripe ou Play Billing neste fluxo, desde que não existam compras, chamadas comerciais nem direcionamento para pagamento externo dentro da distribuição Android.
 
-1. Aplicativo de consumo: entrar e ler uma assinatura adquirida fora do app, mantendo Stripe integralmente no site. Compra e convites para pagamento no aplicativo precisam ser avaliados; não serão ocultados/removidos sem sua autorização.
-2. Compra no aplicativo: integrar Play Billing ou um programa alternativo elegível. O Brasil participa de programas de escolha de faturamento, mas inscrição, requisitos, APIs, relatórios e taxas são necessários; não há evidência de inscrição deste projeto.
+Auditar toda a navegação, não apenas esconder um botão: login/logo, cabeçalho, menu, notificações, avisos de acesso, páginas legais e suporte podem levar indiretamente à página comercial. Bloquear rotas de comércio e retirar esses caminhos somente na experiência Android. Não sugerir ao assinante bloqueado que pague pelo WhatsApp ou pelo site.
 
-Como você pediu preservação integral das funções e nenhuma alteração de pagamentos, **a publicação com o checkout atual permanece condicionada a essa decisão**. A aprovação deste plano não autoriza substituir Stripe, introduzir Play Billing ou remover compras do app.
+Essa estratégia é compatível em princípio com a categoria de aplicativo de consumo prevista na política; **não garante aprovação**. A revisão depende da experiência final, políticas vigentes, direitos de conteúdo e declarações da loja. O site e os pagamentos Stripe não mudam.
 
 ### C. Áudio e aprovação da loja
 
@@ -86,16 +113,18 @@ Antes do envio, verificar direitos de distribuição dos PDFs e capas, privacida
 - Criar uma camada Android separada, sem alterar o build/publicação web existente.
 - Configurar nome **Acervo Play** e application ID **`com.ulissesgarcia.acervoplay`**.
 - Adicionar Capacitor core, CLI e Android em versões compatíveis e fixadas, sem atualizações gerais do projeto.
-- Criar shell mínimo e configuração de desenvolvimento para testar o serviço publicado por HTTPS; não usar configuração de live reload como release final.
-- Gerar projeto Android e validar origem permitida, sessão, navegação, Voltar, leitor, links externos e disponibilidade das APIs em aparelho.
-- Não gerar compras reais nem criar contas durante os testes sem autorização específica; usar ambiente de teste para qualquer teste de pagamento autorizado.
+- Criar entrada móvel de login e lista explícita de rotas de consumo, mantendo identidade e telas existentes sem carregar landing page. Implementar restrição de navegação também para links diretos e retornos.
+- Provar um build móvel local sem importar Stripe, oferta ou árvore comercial; configuração de desenvolvimento remota, se necessária à investigação, fica fora do release e não carrega a página comercial.
+- Validar chamadas autenticadas ao servidor publicado antes de avançar. Se exigirem mudanças proibidas, documentar bloqueio e pedir autorização específica.
+- Gerar projeto Android e validar origem permitida, sessão, login, Voltar, leitor e disponibilidade das APIs em aparelho. Não fazer compras; testar login com contas existentes autorizadas.
 
-### Etapa 2 — decisão de produção e compatibilidade
+### Etapa 2 — preservação dos recursos e compatibilidade Android
 
 - Demonstrar a arquitetura de interface local e acesso seguro ao servidor; se exigir mudanças fora do escopo atual, apresentar novo plano antes de executá-las.
-- Definir com você o fluxo de pagamento permitido na Google Play, mantendo o site Stripe intacto.
+- Confirmar ausência de comércio em todos os caminhos Android e ausência de Stripe no bundle. Recuperação de senha e informações de privacidade devem ter caminhos sem navegação comercial; se exigirem nova configuração de autenticação, pedir autorização antes.
 - Implementar somente adaptações Android necessárias para preservar recursos, com alternativas web existentes. Áudio nativo, push e mudanças de integração terão escopo próprio quando exigidos.
-- Testar sessão após reiniciar, perfis familiares, bloqueio/vencimento, leitura/marcações/busca, offline, voz, tela ligada, notificações e retorno de links. Testes simulados não substituem aparelho físico.
+- Preservar biblioteca, favoritos, Meus livros, busca, marcações, progresso, perfis e demais recursos realmente implementados. Identificar rótulos de audiolivros/cursos que não correspondam a módulos prontos; não criar novos serviços ou prometer funções inexistentes como parte da conversão.
+- Testar sessão após reiniciar, perfis familiares, bloqueio/vencimento sem venda, leitura/marcações/busca, offline e expiração da validação, voz, tela ligada, notificações e retorno de links. Testes simulados não substituem aparelho físico.
 
 ### Etapa 3 — pacote e loja
 
@@ -111,15 +140,16 @@ Antes do envio, verificar direitos de distribuição dos PDFs e capas, privacida
 |---|---|
 | `mobile/android-app/package.json` e lockfile próprio | Dependências e comandos isolados do projeto móvel |
 | `mobile/android-app/capacitor.config.ts` | Nome, identificador, `webDir` e configurações Android; separar desenvolvimento de release |
-| `mobile/android-app/www/index.html` | Shell mínimo do protótipo; não é substituto da aplicação local de produção |
+| `mobile/android-app/index.html`, `src/` e `vite.config.ts` | Entrada e build móvel separados com TanStack, login, rotas de consumo e mesmos estilos; `webDir` aponta para saída comprovada desse build |
 | `mobile/android-app/android/` | Projeto Android gerado: Gradle, Manifest, Activity, recursos e assinatura local |
 | `mobile/android-app/.gitignore` | Excluir chaves, credenciais, dependências e artefatos gerados |
 | `docs/android-capacitor.md` | Instalação, limites, testes, build e publicação |
 | `AGENTS.md` e `roadmap.md` | Registrar isolamento móvel e tarefas após autorização |
 | `src/lib/android-runtime.ts` (se necessário) | Ponte Android isolada para navegação/links/ciclo de vida, mantendo comportamento web |
+| Adaptadores móveis de login, cabeçalho, avisos e informações de privacidade | Evitar ligações ao comércio, mantendo componentes web intactos; criar dentro da camada móvel preferencialmente |
 | `src/routes/__root.tsx`, `src/router.tsx`, `src/lib/offline-app.ts` (condicionais) | Ativar adaptador somente Android; manter componentes, design e chaves web |
 | Leitor, `use-screen-awake.ts`, componentes de notificações e `mobile-narration.ts` (condicionais) | Ajustes por dispositivo apenas depois de testes e definição do escopo |
-| `src/test/` e testes do projeto móvel | Regressão web e regras de isolamento/acesso do adaptador |
+| `src/test/` e testes do projeto móvel | Regressão web; login inicial, rotas de consumo, bloqueio de URLs comerciais e validação de acesso/progresso |
 
 **Fora do escopo autorizado:** migrações, políticas ou dados do banco, configurações de autenticação, clientes gerados, segredos, configurações Stripe, checkout/webhook existentes, substituição de serviços e redesign. Não editar `src/routeTree.gen.ts` manualmente. Nenhuma dessas mudanças será feita para contornar um bloqueio.
 
@@ -135,4 +165,4 @@ Antes do envio, verificar direitos de distribuição dos PDFs e capas, privacida
 
 ## Aprovação solicitada
 
-Autorizar a Etapa 1 de preparação isolada e prova técnica. Não autoriza alterações nos serviços existentes nem publicação na loja. As decisões de produção e pagamento serão apresentadas antes das etapas seguintes.
+Autorizar a Etapa 1 de preparação isolada e prova técnica do Reader App. Não autoriza alterações nos serviços existentes, checkout web ou configurações de autenticação, nem publicação na loja. Qualquer necessidade fora do escopo será apresentada antes de executar. O plano aguarda sua autorização.
