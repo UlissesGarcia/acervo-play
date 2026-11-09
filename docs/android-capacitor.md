@@ -63,6 +63,16 @@ Ambiente: `java`, `javac`, `sdkmanager` e Gradle global ausentes; JAVA_HOME, AND
 1. Instalar Android Studio compatível com AGP 8.13, JDK 21 e Android SDK Platform 36/Build Tools; configurar caminhos locais fora do repositório. Usar o Wrapper, sem precisar de Gradle global.
 2. Em `mobile/android-app`: `bun install --frozen-lockfile`, `bun run build`, `bun run android:sync`, `bun run test`, `bun run android:open`.
 3. No Android Studio, sincronizar Gradle e rodar em aparelho/emulador: login, sessão após reinício, saída, permissões, PDF, seleção, favorito, progresso e Voltar. Conferir Manifest mesclado e lint. Offline continua desabilitado.
-4. Substituir os ícones e splash padrão do template pela marca antes da loja; essa personalização não foi executada nesta etapa.
+4. Ícones e abertura da marca já aplicados (ver "Identidade visual nativa"); conferir no aparelho e no Android Studio antes da loja.
 5. Usar **Build → Generate Signed App Bundle / APK → Android App Bundle**, criar/selecionar chave de upload fora do repositório e guardá-la com segurança. Não enviar chave ou senha pelo chat. Não há signingConfig com credenciais no projeto.
 6. Gerar release assinado (destino usual `android/app/build/outputs/bundle/release/`), verificar versão/assinatura e enviar à faixa de testes da Play Console. A publicação e revisão da loja não foram executadas.
+## Identidade visual nativa (9/11/2026)
+
+- **Ícone adaptativo:** fundo terracota `#B55234` e a marca oficial (livro aberto com ondas, mesmo desenho de `src/components/Brand.tsx`) em creme como vetor (`res/drawable/ic_launcher_foreground.xml`), dentro da zona segura de 66dp; camada monocromática para ícones temáticos do Android 13+.
+- **Ícones para Android 7 (API 24–25):** `mipmap-{mdpi…xxxhdpi}/ic_launcher.png` e `ic_launcher_round.png` (48–192 px).
+- **Ícone da Google Play:** `app/src/main/ic_launcher-playstore.png` (512×512, não empacotado no app).
+- **Abertura Android 12+:** fundo creme, marca terracota em vetor (`res/drawable/splash_icon.xml`) e imagem inferior "ACERVO PLAY / Leia. Ouça. Aprenda." (`drawable-*/splash_branding.png`, `values-v31/styles.xml`). O Android 12+ só permite ícone e essa imagem inferior.
+- **Abertura Android 7–11:** `res/drawable/launch_splash.xml` centraliza marca, nome e slogan (`drawable-*/splash_content.png`) sobre creme, sem esticar.
+- **Regerar imagens:** `python3 brand/generate_native_brand.py` (Playwright + fontes Playfair Display/Montserrat). Os vetores XML são editados à mão.
+- Os padrões do Capacitor (robô, `splash.png`) foram removidos. O tema de abertura continua `AppTheme.NoActionBarLaunch`, trocado pelo Capacitor por `AppTheme.NoActionBar` ao iniciar; nenhuma função do app foi alterada.
+- Verificado por testes e prévia renderizada; aparência real no lançador e na abertura ainda precisa de conferência em aparelho/emulador.
