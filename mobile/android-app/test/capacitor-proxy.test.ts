@@ -16,9 +16,6 @@ beforeAll(() => {
   };
 });
 
-const settles = <T>(promise: Promise<T>, ms = 300) =>
-  Promise.race([promise.then(() => true, () => true), new Promise<boolean>(resolve => setTimeout(() => resolve(false), ms))]);
-
 describe('real Capacitor plugin proxy on Android', () => {
   it('reproduces the original hang: resolving a promise with the plugin proxy never settles', async () => {
     const { SecureStorage } = await import('@aparajita/capacitor-secure-storage');
@@ -29,7 +26,6 @@ describe('real Capacitor plugin proxy on Android', () => {
       .then(() => { called = true; }, () => { called = true; });
     await expect(internal).rejects.toThrow('"SecureStorage.then()" is not implemented on android');
     expect(called).toBe(false);
-    expect(settles).toBeTypeOf('function');
   });
   it('the fixed session storage writes, reads and removes through the Keystore bridge', async () => {
     const { sessionStorage } = await import('../src/lib/secure-storage');
