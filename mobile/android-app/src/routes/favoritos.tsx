@@ -1,10 +1,10 @@
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
-import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
+import { queryOptions, useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Heart } from 'lucide-react';
 import { Brand } from '@/components/Brand';
 import { Button } from '@/components/ui/button';
-import { authorizedLibrary, favoriteIds, setFavorite, verifiedAccess } from '../lib/cloud';
+import { authorizedLibrary, favoriteIds, setFavorite, verifiedAccess, readerCloud } from '../lib/cloud';
 
 const favoritesOptions = queryOptions({
   queryKey: ['android-favorites'],
@@ -21,6 +21,7 @@ const favoritesOptions = queryOptions({
 
 export const Route = createFileRoute('/favoritos')({
   ssr: false,
+
   beforeLoad: async () => {
     try {
       const access = await verifiedAccess();
@@ -29,31 +30,41 @@ export const Route = createFileRoute('/favoritos')({
       throw redirect({ to: '/' });
     }
   },
+
   loader: ({ context }) =>
     context.queryClient.ensureQueryData(favoritesOptions),
+
   head: () => ({
     meta: [
       { title: 'Favoritos — Acervo Play' },
       { name: 'description', content: 'Seus livros favoritos.' },
     ],
   }),
+
   component: Favorites,
 });
 
-function Cover({ path, title }: { path: string | null; title: string }) {
+function Cover({
+  path,
+  title,
+}: {
+  path: string | null;
+  title: string;
+}) {
   const [url, setUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
 
     if (path) {
-      import('../lib/cloud').then(async ({ readerCloud }) => {
-        const { data } = await readerCloud()
-          .storage.from('books')
-          .createSignedUrl(path, 3600);
-
-        if (active) setUrl(data?.signedUrl ?? null);
-      });
+      void readerCloud()
+        .storage.from('books')
+        .createSignedUrl(path, 3600)
+        .then(({ data }) => {
+          if (active) setUrl(data?.signedUrl ?? null);
+        });
+    } else {
+      setUrl(null);
     }
 
     return () => {
@@ -73,7 +84,9 @@ function Cover({ path, title }: { path: string | null; title: string }) {
       ) : (
         <div className="flex h-full flex-col justify-between p-3 text-primary-foreground">
           <span className="text-lg">📖</span>
-          <p className="break-words font-serif text-sm font-bold">{title}</p>
+          <p className="break-words font-serif text-sm font-bold">
+            {title}
+          </p>
         </div>
       )}
     </div>
@@ -82,7 +95,10 @@ function Cover({ path, title }: { path: string | null; title: string }) {
 
 function Favorites() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
   const { data: books } = useSuspenseQuery(favoritesOptions);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -92,8 +108,14 @@ function Favorites() {
 
     try {
       await setFavorite(bookId, false);
-      await Route.useRouteContext;
-      window.location.reload();
+
+      await queryClient.invalidateQueries({
+        queryKey: ['android-favorites'],
+      });
+
+      await queryClient.invalidateQueries({
+        queryKey: ['android-library'],
+      });
     } catch {
       setError('Não foi possível atualizar seus favoritos.');
     } finally {
@@ -105,7 +127,12 @@ function Favorites() {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b bg-card/95 px-4 py-3 backdrop-blur">
         <Brand />
-        <Button variant="outline" size="sm" onClick={() => navigate({ to: '/biblioteca' })}>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => navigate({ to: '/biblioteca' })}
+        >
           <ArrowLeft className="mr-1 size-4" />
           Biblioteca
         </Button>
@@ -117,7 +144,11 @@ function Favorites() {
           Favoritos
         </h1>
 
-        {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
+        {error && (
+          <p role="alert" className="mt-4 text-sm text-destructive">
+            {error}
+          </p>
+        )}
 
         {books.length === 0 ? (
           <p className="mt-10 text-center text-muted-foreground">
@@ -130,15 +161,26 @@ function Favorites() {
                 <button
                   type="button"
                   className="block w-full text-left"
-                  onClick={() => navigate({
-                    to: '/livro/$id',
-                    params: { id: book.id },
-                  })}
+                  onClick={() =>
+                    navigate({
+                      to: '/livro/$id',
+                      params: { id: book.id },
+                    })
+                  }
                 >
-                  <Cover path={book.cover_path} title={book.title} />
-                  <h2 className="mt-2 break-words text-sm font-semibold">{book.title}</h2>
+                  <Cover
+                    path={book.cover_path}
+                    title={book.title}
+                  />
+
+                  <h2 className="mt-2 break-words text-sm font-semibold">
+                    {book.title}
+                  </h2>
+
                   {book.author && (
-                    <p className="text-xs text-muted-foreground">{book.author}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {book.author}
+                    </p>
                   )}
                 </button>
 
@@ -159,4 +201,5 @@ function Favorites() {
       </main>
     </div>
   );
-      }
+}
+
