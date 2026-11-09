@@ -5,6 +5,7 @@ import { BookOpen, Headphones, Bookmark, ArrowRight } from "lucide-react";
 import readingHero from "@/assets/reading-hero.jpg";
 import { SubscriptionOffer } from "@/components/SubscriptionOffer";
 import { PublicFooter } from "@/components/PublicPage";
+import { PublicBookShowcase } from "@/components/PublicBookShowcase";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -51,6 +52,7 @@ function Index() {
         </div>
       </div>
     </section>
+    <PublicBookShowcase />
     <section className="bg-secondary/50 px-6 py-12 text-center">
       <h2 className="font-serif text-3xl leading-snug">Grandes histórias<br />também se aprendem.</h2>
       <div className="mx-auto my-6 h-px w-12 bg-primary" />

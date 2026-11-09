@@ -4,12 +4,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { formatOfferAmount, subscriptionOffer } from "@/lib/subscription-offer";
 import { CheckoutButton } from "@/components/CheckoutButton";
 
-export function SubscriptionOffer() {
+export function SubscriptionOffer({ label = "Faça parte dessa comunidade", compact = false }: { label?: string; compact?: boolean }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button size="lg" variant="secondary" className="mt-8 h-auto min-h-11 max-w-full whitespace-normal py-3 text-left">
-          Faça parte dessa comunidade <ArrowRight className="h-4 w-4 shrink-0" />
+        <Button size={compact ? "default" : "lg"} variant={compact ? "outline" : "secondary"} className={`${compact ? "mt-5" : "mt-8"} h-auto min-h-11 max-w-full whitespace-normal py-3 text-left`}>
+          {label} <ArrowRight className="h-4 w-4 shrink-0" />
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg sm:max-w-md">
