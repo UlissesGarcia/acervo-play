@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "capacitor.config.ts", "test/**/*.ts"],
+  "compilerOptions": { "paths": { "@/*": ["../../src/*"] } }
+}
