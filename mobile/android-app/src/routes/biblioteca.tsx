@@ -56,7 +56,13 @@ function Library() {
     document.addEventListener('visibilitychange', revalidate); window.addEventListener('online', revalidate);
     return () => { document.removeEventListener('visibilitychange', revalidate); window.removeEventListener('online', revalidate); };
   }, [access.userId, queryClient]);
-  async function logout() { await queryClient.cancelQueries(); queryClient.clear(); await sessionStorage.removeItem(progressKey(access.userId)); await readerCloud().auth.signOut({ scope: 'local' }); await navigate({ to: '/', replace: true }); }
+  async function logout() {
+    setError(''); await queryClient.cancelQueries(); queryClient.clear();
+    // A queue-cleanup failure must not keep the session signed in.
+    await sessionStorage.removeItem(progressKey(access.userId)).catch(() => {});
+    try { await readerCloud().auth.signOut({ scope: 'local' }); await navigate({ to: '/', replace: true }); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível sair.'); }
+  }
   const books = data.books.filter(book => (!onlyFavorites || favorites.includes(book.id)) && `${book.title} ${book.author ?? ''}`.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
   return <div className="min-h-dvh">
     <header className="flex items-center justify-between gap-3 border-b px-5 py-4"><Brand /><Button variant="ghost" onClick={logout}>Sair</Button></header>
