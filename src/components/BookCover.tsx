@@ -3,13 +3,13 @@ import { BookOpen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 
-export function BookCover({ path, title, author, compact = false, small = false }: {
-  path: string | null; title: string; author?: string | null; compact?: boolean; small?: boolean;
+export function BookCover({ path, title, author, compact = false, small = false, publicUrl }: {
+  path: string | null; title: string; author?: string | null; compact?: boolean; small?: boolean; publicUrl?: string;
 }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const cover = useQuery({
     queryKey: ["bookCover", path],
-    enabled: Boolean(path),
+    enabled: Boolean(path) && !publicUrl,
     queryFn: async () => {
       if (!path) return null;
       const { data, error } = await supabase.storage.from("books").createSignedUrl(path, 3600);
@@ -19,7 +19,7 @@ export function BookCover({ path, title, author, compact = false, small = false 
     staleTime: 45 * 60 * 1000,
     refetchInterval: 45 * 60 * 1000,
   });
-  const url = cover.data;
+  const url = publicUrl ?? cover.data;
   return (
     <div className={`relative aspect-[2/3] overflow-hidden rounded-lg bg-hero text-primary-foreground shadow-md ${compact ? "w-12 shrink-0" : "w-full transition group-hover:-translate-y-1"}`}>
       {url && url !== failedUrl ? (
