@@ -12,11 +12,11 @@ jobs:
     name: Build Android APK
     runs-on: ubuntu-latest
 
-    defaults:
+  defaults:
       run:
-        working-directory: APLICATIVO PARA CELULAR
+        working-directory: "aplicativo para celular"
 
-    steps:
+   steps:
       - name: Baixar projeto
         uses: actions/checkout@v4
 
@@ -55,7 +55,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Acervo-Play-APK
-          path: APLICATIVO PARA CELULAR/android/app/build/outputs/apk/debug/*.apk
+          path: aplicativo para celular/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
           
