@@ -21,8 +21,15 @@ const settles = <T>(promise: Promise<T>, ms = 300) =>
 
 describe('real Capacitor plugin proxy on Android', () => {
   it('reproduces the original hang: resolving a promise with the plugin proxy never settles', async () => {
-    const { SecureStorage } = await import('@aparajita/capacitor-secure-storage');
-    expect(await settles(Promise.resolve().then(() => SecureStorage))).toBe(false);
+    const unhandled: unknown[] = [];
+    const record = (reason: unknown) => { unhandled.push(reason); };
+    process.on('unhandledRejection', record);
+    try {
+      const { SecureStorage } = await import('@aparajita/capacitor-secure-storage');
+      expect(await settles(Promise.resolve().then(() => SecureStorage))).toBe(false);
+      // The swallowed native error behind the frozen "Aguarde..." button.
+      expect(String(unhandled[0])).toContain('"SecureStorage.then()" is not implemented on android');
+    } finally { process.off('unhandledRejection', record); }
   });
   it('the fixed session storage writes, reads and removes through the Keystore bridge', async () => {
     const { sessionStorage } = await import('../src/lib/secure-storage');
