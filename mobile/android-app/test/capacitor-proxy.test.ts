@@ -4,8 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 const keystore = new Map<string, string>();
 beforeAll(() => {
   const g = globalThis as Record<string, unknown>;
-  g.androidBridge = { postMessage: () => {} };
-  g.Capacitor = {
+  g['androidBridge'] = { postMessage: () => {} };
+  g['Capacitor'] = {
     PluginHeaders: [{ name: 'SecureStorage', methods: ['internalGetItem', 'internalSetItem', 'internalRemoveItem', 'internalClearItemsWithPrefix', 'internalGetPrefixedKeys', 'setSynchronizeKeychain'].map(name => ({ name, rtype: 'promise' })) }],
     nativePromise: async (_plugin: string, method: string, options: { prefixedKey: string; data?: string }) => {
       if (method === 'internalSetItem') { keystore.set(options.prefixedKey, options.data ?? ''); return undefined; }
