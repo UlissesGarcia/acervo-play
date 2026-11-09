@@ -6,6 +6,8 @@
 
 O login usa o mesmo serviço de autenticação e `has_access` é consultada no banco com a sessão do usuário. Livros e categorias continuam sujeitos às políticas atuais. As capas são privadas e usam URLs assinadas. O estágio atual **não é um aplicativo completo ou pacote pronto para a loja**: a biblioteca ainda não abre o leitor, favoritos e marcações não possuem interface móvel, e não há projeto Android gerado.
 
+Validação desta preparação: 13 testes das regras móveis e 15 testes existentes de acesso, cache, marcações e segurança de pagamento passaram. No navegador em 360×591, a tela inicial exibiu login com a marca existente, sem links comerciais ou excesso horizontal; acessar `/biblioteca` sem sessão voltou ao login e não gerou erro de execução. Isso comprova apenas a entrada pública no navegador, não login real, sincronização ou Android físico.
+
 ## Preparação local
 
 Na pasta `mobile/android-app`:
