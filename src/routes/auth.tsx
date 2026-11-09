@@ -29,21 +29,44 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [forgot, setForgot] = useState(false);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
+  
+async function submit(e: React.FormEvent) {
+  e.preventDefault();
+  setLoading(true);
+
+  try {
     if (forgot) {
-      await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
-      setLoading(false);
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+
+      if (error) throw error;
+
       toast.success("Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha.");
       setForgot(false);
       return;
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      toast.error("E-mail ou senha inválidos");
+      return;
+    }
+
+    await navigate({ to: "/biblioteca" });
+
+  } catch (err) {
+    console.error("[Acervo Play] Erro na autenticação:", err);
+    toast.error("Não foi possível concluir o acesso. Verifique sua conexão e tente novamente.");
+  } finally {
     setLoading(false);
-    if (error) { toast.error("E-mail ou senha inválidos"); return; }
-    navigate({ to: "/biblioteca" });
   }
+}
+
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-8 px-5 py-12">
