@@ -4,7 +4,7 @@
 
 `mobile/android-app` é um cliente TanStack Start separado, com Capacitor 8.6.0 e interface de login/biblioteca sem comércio. O site e suas dependências, usuários, tabelas, políticas e pagamentos não foram modificados. A conexão pública é a mesma utilizada pela web; não há segredos de serviço ou Stripe no cliente Android.
 
-O login usa o mesmo serviço de autenticação e `has_access` é consultada no banco com a sessão do usuário. Livros e categorias continuam sujeitos às políticas atuais. As capas e os PDFs são privados e usam URLs assinadas. O leitor PDF, favoritos, marcações normalizadas e progresso usam as tabelas atuais. Ainda **não é um pacote pronto para a loja** e o projeto nativo não foi gerado.
+O login usa o mesmo serviço de autenticação e `has_access` é consultada no banco com a sessão do usuário. Livros e categorias continuam sujeitos às políticas atuais. As capas e os PDFs são privados e usam URLs assinadas. O leitor PDF, favoritos, marcações normalizadas e progresso usam as tabelas atuais. O projeto nativo foi gerado em `mobile/android-app/android`; ainda **não é um pacote compilado ou pronto para a loja**.
 
 Validação em 9/11/2026: build independente executado com sucesso, gerando `dist/client/index.html`, CSS, JavaScript e worker PDF.js. 29 testes móveis e 13 testes web selecionados passaram. O pacote estático foi servido em localhost:8082 sem servidor TanStack. No navegador móvel, uma sessão autorizada existente foi validada no Auth e em `has_access`, a biblioteca retornou 163 livros, um PDF privado real abriu, a navegação chegou à página 2 com texto selecionável e a saída retornou ao login, sem erros de execução. Escritas foram interceptadas durante esse teste para preservar dados existentes; persistência real de favoritos/marcações/progresso não foi comprovada. Nenhuma senha foi solicitada: o fluxo de e-mail/senha permanece pendente de teste pelo usuário. Não confundir teste de sessão com teste de senha ou de Android físico.
 
@@ -16,9 +16,9 @@ Na pasta `mobile/android-app`:
 2. `bun run test`
 3. `bun run dev` para conferir o cliente em localhost:8081.
 4. `bun run build` e confirmar `dist/client/index.html` e seus assets. Esse build independente foi comprovado neste ambiente. Não apontar Capacitor ao build SSR do site.
-5. Somente após essa confirmação, `bun run android:add`, `bun run android:sync` e `bun run android:open`.
+5. O projeto já existe: executar `bun run android:sync` e `bun run test`, depois `bun run android:open`. Não repetir `android:add`. Os testes de empacotamento nativo exigem o build e a sincronização prévios em um checkout novo.
 
-O `webDir` contém o SPA móvel confirmado. `dist/server` é um artefato auxiliar de prerenderização, não distribuído pelo Capacitor. `server.url` não foi configurado. O projeto Android e a compilação AAB precisam de Android Studio, SDK/JDK compatíveis e validação em aparelho; esses recursos não estão disponíveis neste ambiente. Nenhum APK/AAB foi gerado.
+O `webDir` contém o SPA móvel confirmado. `dist/server` é um artefato auxiliar de prerenderização, não distribuído pelo Capacitor. `server.url` não foi configurado. A geração e sincronização nativas funcionaram sem SDK/JDK; compilação AAB exige as ferramentas abaixo, ausentes neste ambiente. Nenhum APK/AAB foi gerado.
 
 ## Limites e segurança desta etapa
 
@@ -35,7 +35,7 @@ O `webDir` contém o SPA móvel confirmado. `dist/server` é um artefato auxilia
 
 1. Validar e-mail/senha em aparelho, reinício da sessão e gravação real de favoritos/marcações/progresso com ações autorizadas. Sessão existente e leitura real já conferidas, sem modificar usuários/dados.
 2. Autorizar, em escopo separado, caso necessário, a interface autenticada de acesso/validade entre o cliente local e o servidor publicado. A função web atual não é uma API externa estável.
-3. Preparar SDK/JDK Android para gerar projeto/pacote, revisar regras de backup e testar plugins. Build estático passou; não declarar teste Android a partir de teste de navegador.
+3. Preparar SDK/JDK Android para compilar o projeto/pacote e testar plugins/backup em aparelho. Build estático e estrutura nativa passaram; não declarar compilação Android a partir de testes estáticos.
 4. Habilitar offline somente após contrato completo de validade e identidade e armazenamento criptografado dos PDFs. Nenhuma alteração no servidor, políticas ou serviços compartilhados foi realizada.
 
 ## Arquivos desta etapa
@@ -43,3 +43,26 @@ O `webDir` contém o SPA móvel confirmado. `dist/server` é um artefato auxilia
 Criados: `src/lib/secure-storage.ts`, `src/lib/sync.ts`, `src/lib/navigation.ts`, `src/components/PdfReader.tsx`, `src/routes/livro.$id.tsx`, `test/storage-sync.test.ts`.
 
 Atualizados no pacote: `package.json`, `bun.lock`, `src/lib/cloud.ts`, `src/lib/access.ts`, rotas `index`, `__root`, `biblioteca`, `test/access.test.ts` e árvore de rotas gerada automaticamente. Documentação: este arquivo, `AGENTS.md`, `roadmap.md`. Nenhum arquivo funcional da versão web foi alterado.
+
+## Projeto Android nativo — 9/11/2026
+
+`cap add android` e `cap sync android` concluíram com Capacitor 8.6.0. Identificador/namespace: `com.ulissesgarcia.acervoplay`; nome de exibição: Acervo Play. MainActivity estende BridgeActivity, preservando os plugins existentes e o botão Voltar.
+
+Criados pelo Capacitor: `android/settings.gradle`, `build.gradle`, `variables.gradle`, `gradle.properties`, `gradlew`, `gradlew.bat`, `gradle/wrapper/*`, `app/build.gradle`, `app/proguard-rules.pro`, `app/src/main/AndroidManifest.xml`, `app/src/main/java/com/ulissesgarcia/acervoplay/MainActivity.java`, recursos de strings/tema/layout/ícones/splash/FileProvider e testes Java de exemplo. `capacitor.settings.gradle` e `app/capacitor.build.gradle` registram os plugins de sessão protegida e App.
+
+Sincronizados: `app/src/main/assets/public/` (27 arquivos iguais ao build, incluindo index.html e worker PDF.js), `capacitor.config.json`, `capacitor.plugins.json`, configuração Cordova auxiliar. Esses arquivos gerados são ignorados pelo Git e devem ser recriados com sync. Não há servidor remoto como substituto do app.
+
+Ajustes de segurança: Manifest usa apenas INTERNET, HTTP sem criptografia bloqueado, FileProvider não exportado e atividade principal exportada somente para lançamento. Backup e transferência de dados privados foram excluídos com `allowBackup=false`, `res/xml/backup_rules.xml` e `res/xml/data_extraction_rules.xml`, incluindo SharedPreferences criptografadas e dados WebView; isso não apaga nem desativa a sessão no aparelho atual. `.gitignore` ampliado para arquivos de assinatura. Nenhum segredo de assinatura foi criado.
+
+Validação: 35 testes passaram (29 anteriores + 6 de configuração nativa), todos os XMLs foram analisados e 27 arquivos web conferidos byte a byte após sync. Gradle Wrapper presente, versão 8.14.3; Android Gradle Plugin 8.13.0; Java source/target 21; minSdk 24, compileSdk/targetSdk 36. Não foi validado Manifest mesclado, AAPT, dependências Gradle ou comportamento em aparelho.
+
+Ambiente: `java`, `javac`, `sdkmanager` e Gradle global ausentes; JAVA_HOME, ANDROID_HOME e ANDROID_SDK_ROOT não configurados. `./android/gradlew --version` falhou por falta de Java. Não se tentou representar build web/sync como compilação APK/AAB.
+
+### Próximos passos para AAB (fora desta execução)
+
+1. Instalar Android Studio compatível com AGP 8.13, JDK 21 e Android SDK Platform 36/Build Tools; configurar caminhos locais fora do repositório. Usar o Wrapper, sem precisar de Gradle global.
+2. Em `mobile/android-app`: `bun install --frozen-lockfile`, `bun run build`, `bun run android:sync`, `bun run test`, `bun run android:open`.
+3. No Android Studio, sincronizar Gradle e rodar em aparelho/emulador: login, sessão após reinício, saída, permissões, PDF, seleção, favorito, progresso e Voltar. Conferir Manifest mesclado e lint. Offline continua desabilitado.
+4. Substituir os ícones e splash padrão do template pela marca antes da loja; essa personalização não foi executada nesta etapa.
+5. Usar **Build → Generate Signed App Bundle / APK → Android App Bundle**, criar/selecionar chave de upload fora do repositório e guardá-la com segurança. Não enviar chave ou senha pelo chat. Não há signingConfig com credenciais no projeto.
+6. Gerar release assinado (destino usual `android/app/build/outputs/bundle/release/`), verificar versão/assinatura e enviar à faixa de testes da Play Console. A publicação e revisão da loja não foram executadas.

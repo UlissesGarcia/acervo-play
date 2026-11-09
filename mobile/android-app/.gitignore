@@ -9,3 +9,8 @@ android/**/build/
 *.keystore
 *.aab
 *.apk
+*.p12
+*.pem
+key.properties
+keystore.properties
+android/signing.properties
