@@ -37,6 +37,10 @@ jobs:
           accept-android-sdk-licenses: 'true'
           log-accepted-android-sdk-licenses: 'false'
 
+      - name: Instalar dependências do projeto original
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+        working-directory: .
+        
       - name: Instalar dependências
         run: npm install --legacy-peer-deps --no-audit --no-fund
 
