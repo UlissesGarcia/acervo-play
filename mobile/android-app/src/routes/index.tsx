@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Brand } from '@/components/Brand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +23,13 @@ function Login() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    void verifiedAccess().then(access => {
+      if (active && access.allowed) void navigate({ to: '/biblioteca', replace: true });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [navigate]);
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setLoading(true); setError('');
     try {
@@ -30,7 +37,7 @@ function Login() {
       setPassword('');
       if (result.error) throw new Error('E-mail ou senha inválidos.');
       const access = await verifiedAccess();
-      if (!access.allowed) { await readerCloud().auth.signOut(); throw new Error('Acesso indisponível.'); }
+      if (!access.allowed) { await readerCloud().auth.signOut({ scope: 'local' }); throw new Error('Acesso indisponível.'); }
       await navigate({ to: '/biblioteca', replace: true });
     } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível entrar.'); }
     finally { setLoading(false); }
