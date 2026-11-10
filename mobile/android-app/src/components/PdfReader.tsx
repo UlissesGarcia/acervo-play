@@ -1,4 +1,4 @@
- 
+
 import { useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import {
@@ -11,6 +11,7 @@ import {
   ZoomOut,
   RotateCcw,
   Sun,
+  Moon,
   Eye,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,56 @@ import {
 } from '../lib/cloud';
 
 type ReaderData = Awaited<ReturnType<typeof loadReader>>;
+type ReadingTheme = 'light' | 'sepia' | 'dark';
+
+type ReaderPreferences = {
+  zoom: number;
+  brightness: number;
+  warmth: number;
+  theme: ReadingTheme;
+};
+
+function getPreferences(userId: string): ReaderPreferences {
+  const defaults: ReaderPreferences = {
+    zoom: 1,
+    brightness: 1,
+    warmth: 0,
+    theme: 'light',
+  };
+
+  try {
+    const saved = localStorage.getItem(
+      `acervo-reader-preferences-${userId}`,
+    );
+
+    if (!saved) return defaults;
+
+    const parsed = JSON.parse(saved) as Partial<ReaderPreferences>;
+
+    return {
+      zoom:
+        typeof parsed.zoom === 'number'
+          ? Math.min(2, Math.max(0.7, parsed.zoom))
+          : defaults.zoom,
+      brightness:
+        typeof parsed.brightness === 'number'
+          ? Math.min(1.2, Math.max(0.7, parsed.brightness))
+          : defaults.brightness,
+      warmth:
+        typeof parsed.warmth === 'number'
+          ? Math.min(0.35, Math.max(0, parsed.warmth))
+          : defaults.warmth,
+      theme:
+        parsed.theme === 'light' ||
+        parsed.theme === 'sepia' ||
+        parsed.theme === 'dark'
+          ? parsed.theme
+          : defaults.theme,
+    };
+  } catch {
+    return defaults;
+  }
+}
 
 export function PdfReader({
   data,
@@ -55,10 +106,44 @@ export function PdfReader({
 
   const [readyPage, setReadyPage] = useState(0);
 
-  // Controles de leitura
-  const [zoom, setZoom] = useState(1);
-  const [brightness, setBrightness] = useState(1);
-  const [warmth, setWarmth] = useState(0);
+  // Preferências recuperadas do aparelho
+  const [preferences] = useState(() =>
+    getPreferences(data.access.userId),
+  );
+
+  const [zoom, setZoom] = useState(preferences.zoom);
+  const [brightness, setBrightness] = useState(
+    preferences.brightness,
+  );
+  const [warmth, setWarmth] = useState(preferences.warmth);
+  const [readingTheme, setReadingTheme] = useState<ReadingTheme>(
+    preferences.theme,
+  );
+
+  // Salva as preferências automaticamente
+  useEffect(() => {
+    try {
+      const saved: ReaderPreferences = {
+        zoom,
+        brightness,
+        warmth,
+        theme: readingTheme,
+      };
+
+      localStorage.setItem(
+        `acervo-reader-preferences-${data.access.userId}`,
+        JSON.stringify(saved),
+      );
+    } catch {
+      console.warn('Não foi possível salvar as preferências de leitura.');
+    }
+  }, [
+    data.access.userId,
+    zoom,
+    brightness,
+    warmth,
+    readingTheme,
+  ]);
 
   useEffect(() => {
     let disposed = false;
@@ -115,7 +200,7 @@ export function PdfReader({
     return () => observer.disconnect();
   }, []);
 
-  // Renderização das páginas e aplicação do zoom
+  // Renderização do PDF e controle do zoom
   useEffect(() => {
     if (!doc) return;
 
@@ -334,19 +419,63 @@ export function PdfReader({
     setZoom(1);
     setBrightness(1);
     setWarmth(0);
+    setReadingTheme('light');
   }
 
+  const pageFilter =
+    readingTheme === 'dark'
+      ? `invert(0.88) hue-rotate(180deg) brightness(${brightness})`
+      : readingTheme === 'sepia'
+        ? `sepia(0.45) brightness(${brightness})`
+        : `brightness(${brightness})`;
+
+  const colors = {
+    light: {
+      background: '#F9F5ED',
+      panel: '#F5EDE1',
+      text: '#5B3A2E',
+      muted: '#8B7464',
+      border: '#E8DCCB',
+    },
+    sepia: {
+      background: '#F0E2C8',
+      panel: '#E9D9BA',
+      text: '#59432F',
+      muted: '#80694F',
+      border: '#D8C4A2',
+    },
+    dark: {
+      background: '#202020',
+      panel: '#292929',
+      text: '#F1E8DC',
+      muted: '#B7AA9B',
+      border: '#44403B',
+    },
+  }[readingTheme];
+
   return (
-    <main className="min-h-dvh bg-[#F9F5ED] text-[#5B3A2E]">
-      {/* Cabeçalho do livro */}
-      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-[#E8DCCB] bg-[#F9F5ED]/95 px-3 py-3 backdrop-blur">
+    <main
+      className="min-h-dvh"
+      style={{
+        backgroundColor: colors.background,
+        color: colors.text,
+      }}
+    >
+      {/* Cabeçalho */}
+      <header
+        className="sticky top-0 z-20 flex items-center gap-3 border-b px-3 py-3 backdrop-blur"
+        style={{
+          backgroundColor: colors.background,
+          borderColor: colors.border,
+        }}
+      >
         <Button
           variant="ghost"
           size="icon"
           aria-label="Voltar à biblioteca"
           title="Voltar"
           onClick={back}
-          className="text-[#B55234]"
+          style={{ color: '#B55234' }}
         >
           <ArrowLeft />
         </Button>
@@ -361,16 +490,21 @@ export function PdfReader({
         </div>
       </header>
 
-      {/* Navegação entre páginas */}
-      <div className="flex flex-wrap items-center justify-center gap-3 border-b border-[#E8DCCB] bg-[#F5EDE1] px-3 py-3">
+      {/* Navegação de páginas */}
+      <div
+        className="flex flex-wrap items-center justify-center gap-3 border-b px-3 py-3"
+        style={{
+          backgroundColor: colors.panel,
+          borderColor: colors.border,
+        }}
+      >
         <Button
           variant="outline"
           size="icon"
           aria-label="Página anterior"
-          title="Página anterior"
           disabled={!doc || page <= 1}
           onClick={() => setPage(value => value - 1)}
-          className="border-[#D8BFA8] text-[#B55234]"
+          className="border-[#B55234] text-[#B55234]"
         >
           <ChevronLeft />
         </Button>
@@ -383,10 +517,9 @@ export function PdfReader({
           variant="outline"
           size="icon"
           aria-label="Próxima página"
-          title="Próxima página"
           disabled={!doc || page >= doc.numPages}
           onClick={() => setPage(value => value + 1)}
-          className="border-[#D8BFA8] text-[#B55234]"
+          className="border-[#B55234] text-[#B55234]"
         >
           <ChevronRight />
         </Button>
@@ -405,12 +538,18 @@ export function PdfReader({
         )}
       </div>
 
-      {/* Painel de conforto visual */}
-      <section className="border-b border-[#E8DCCB] bg-[#F9F5ED] px-4 py-4">
+      {/* Aparência da leitura */}
+      <section
+        className="border-b px-4 py-4"
+        style={{
+          backgroundColor: colors.background,
+          borderColor: colors.border,
+        }}
+      >
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
             <Eye className="size-4 text-[#B55234]" />
-            Conforto de leitura
+            Aparência e conforto
           </h2>
 
           <Button
@@ -421,6 +560,52 @@ export function PdfReader({
           >
             <RotateCcw className="size-3" />
             Restaurar
+          </Button>
+        </div>
+
+        <div className="mb-4 grid grid-cols-3 gap-2">
+          <Button
+            variant={readingTheme === 'light' ? 'default' : 'outline'}
+            size="sm"
+            aria-pressed={readingTheme === 'light'}
+            onClick={() => setReadingTheme('light')}
+            className={
+              readingTheme === 'light'
+                ? 'bg-[#B55234] text-white'
+                : 'border-[#B55234] text-[#B55234]'
+            }
+          >
+            <Sun className="size-4" />
+            Claro
+          </Button>
+
+          <Button
+            variant={readingTheme === 'sepia' ? 'default' : 'outline'}
+            size="sm"
+            aria-pressed={readingTheme === 'sepia'}
+            onClick={() => setReadingTheme('sepia')}
+            className={
+              readingTheme === 'sepia'
+                ? 'bg-[#B55234] text-white'
+                : 'border-[#B55234] text-[#B55234]'
+            }
+          >
+            Sépia
+          </Button>
+
+          <Button
+            variant={readingTheme === 'dark' ? 'default' : 'outline'}
+            size="sm"
+            aria-pressed={readingTheme === 'dark'}
+            onClick={() => setReadingTheme('dark')}
+            className={
+              readingTheme === 'dark'
+                ? 'bg-[#B55234] text-white'
+                : 'border-[#B55234] text-[#B55234]'
+            }
+          >
+            <Moon className="size-4" />
+            Noturno
           </Button>
         </div>
 
@@ -444,7 +629,7 @@ export function PdfReader({
               onClick={() =>
                 setZoom(value => Math.max(0.7, value - 0.1))
               }
-              className="size-9 border-[#D8BFA8] text-[#B55234]"
+              className="size-9 border-[#B55234] text-[#B55234]"
             >
               <ZoomOut className="size-4" />
             </Button>
@@ -470,7 +655,7 @@ export function PdfReader({
               onClick={() =>
                 setZoom(value => Math.min(2, value + 0.1))
               }
-              className="size-9 border-[#D8BFA8] text-[#B55234]"
+              className="size-9 border-[#B55234] text-[#B55234]"
             >
               <ZoomIn className="size-4" />
             </Button>
@@ -482,7 +667,7 @@ export function PdfReader({
           <div className="mb-2 flex items-center justify-between">
             <span className="flex items-center gap-2 text-xs font-medium">
               <Sun className="size-4 text-[#B55234]" />
-              Luminosidade da leitura
+              Luminosidade da página
             </span>
             <span className="text-xs font-semibold text-[#B55234]">
               {Math.round(brightness * 100)}%
@@ -498,16 +683,15 @@ export function PdfReader({
             onChange={event =>
               setBrightness(Number(event.target.value))
             }
-            aria-label="Ajustar luminosidade da leitura"
+            aria-label="Ajustar luminosidade da página"
             className="w-full accent-[#B55234]"
           />
         </div>
 
-        {/* Filtro de luz azul */}
+        {/* Filtro âmbar */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs font-medium">
-              <Eye className="size-4 text-[#B55234]" />
+            <span className="text-xs font-medium">
               Filtro de luz azul
             </span>
             <span className="text-xs font-semibold text-[#B55234]">
@@ -526,21 +710,21 @@ export function PdfReader({
             onChange={event =>
               setWarmth(Number(event.target.value))
             }
-            aria-label="Ajustar filtro de luz azul"
+            aria-label="Ajustar filtro âmbar"
             className="w-full accent-[#B55234]"
           />
 
-          <p className="mt-1 text-[10px] text-[#8B7464]">
-            Aplique uma tonalidade mais quente para personalizar o papel.
+          <p
+            className="mt-1 text-[10px]"
+            style={{ color: colors.muted }}
+          >
+            Ajuste a tonalidade do papel conforme sua preferência.
           </p>
         </div>
       </section>
 
       {error && (
-        <p
-          role="alert"
-          className="px-5 py-3 text-sm text-destructive"
-        >
+        <p role="alert" className="px-5 py-3 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -552,17 +736,22 @@ export function PdfReader({
       >
         <div
           ref={surface}
-          className="relative mx-auto bg-white shadow-lg"
+          className="relative mx-auto shadow-lg"
           style={{
-            filter: `brightness(${brightness})`,
+            backgroundColor:
+              readingTheme === 'dark'
+                ? '#292929'
+                : readingTheme === 'sepia'
+                  ? '#F0E2C8'
+                  : '#FFFFFF',
           }}
         >
           <canvas
             ref={canvas}
             aria-label={`Página ${page} de ${data.book.title}`}
+            style={{ filter: pageFilter }}
           />
 
-          {/* Filtro âmbar aplicado somente à página */}
           {warmth > 0 && (
             <div
               className="pointer-events-none absolute inset-0"
@@ -575,7 +764,6 @@ export function PdfReader({
             />
           )}
 
-          {/* Marcações salvas */}
           <div
             className="pointer-events-none absolute inset-0"
             aria-hidden
@@ -608,33 +796,37 @@ export function PdfReader({
         </div>
       </div>
 
-      {/* Estado da sincronização */}
       <p
         role="status"
-        className="px-5 py-2 text-center text-xs text-[#8B7464]"
+        className="px-5 py-2 text-center text-xs"
+        style={{ color: colors.muted }}
       >
         {status}
       </p>
 
       {/* Marcações */}
       <section className="mx-auto max-w-3xl px-5 py-6">
-        <div className="mb-4 flex items-center justify-between border-b border-[#E8DCCB] pb-3">
+        <div
+          className="mb-4 flex items-center justify-between border-b pb-3"
+          style={{ borderColor: colors.border }}
+        >
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#B55234]">
               Sua leitura
             </p>
-            <h2 className="text-lg font-semibold">
-              Marcações
-            </h2>
+            <h2 className="text-lg font-semibold">Marcações</h2>
           </div>
 
-          <span className="rounded-full bg-[#EFE2D2] px-3 py-1 text-xs">
+          <span className="rounded-full bg-[#B55234]/10 px-3 py-1 text-xs">
             {highlights.length}
           </span>
         </div>
 
         {highlights.length === 0 ? (
-          <p className="py-5 text-center text-sm text-[#8B7464]">
+          <p
+            className="py-5 text-center text-sm"
+            style={{ color: colors.muted }}
+          >
             Suas marcações aparecerão aqui. Selecione um trecho do
             livro e toque em Marcar.
           </p>
@@ -642,19 +834,19 @@ export function PdfReader({
           highlights.map(row => (
             <div
               key={row.id}
-              className="flex gap-2 border-b border-[#E8DCCB] py-3"
+              className="flex gap-2 border-b py-3"
+              style={{ borderColor: colors.border }}
             >
               <Button
                 variant="ghost"
                 className="h-auto min-w-0 flex-1 flex-col items-start whitespace-normal text-left"
                 onClick={() => setPage(row.page)}
+                style={{ color: colors.text }}
               >
                 <span className="text-xs font-semibold text-[#B55234]">
                   Página {row.page}
                 </span>
-                <span className="break-words text-[#5B3A2E]">
-                  {row.text}
-                </span>
+                <span className="break-words">{row.text}</span>
               </Button>
 
               <Button
@@ -673,5 +865,4 @@ export function PdfReader({
       </section>
     </main>
   );
-        }
-        
+}
