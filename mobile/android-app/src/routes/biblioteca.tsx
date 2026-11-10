@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { useSuspenseQuery, useQuery, queryOptions } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Brand } from '@/components/Brand';
+import { ReaderMenu } from '../components/ReaderMenu';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { authorizedLibrary, favoriteIds, readerCloud, verifiedAccess, setFavorite, syncProgress } from '../lib/cloud';
@@ -197,29 +197,7 @@ function Library() {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b bg-card/95 px-4 py-3 backdrop-blur">
-        <Brand />
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant={onlyFavorites ? 'default' : 'outline'}
-            size="sm"
-            aria-pressed={onlyFavorites}
-            onClick={() => {
-              setOnlyFavorites((value) => !value);
-              setCategory(null);
-            }}
-          >
-            <Heart className="mr-1 size-4" />
-            Favoritos
-          </Button>
-
-          <Button variant="ghost" size="sm" onClick={logout}>
-            Sair
-          </Button>
-        </div>
-      </header>
-
+      <ReaderMenu onLogout={logout} />
       <section className="editorial-hero text-hero-foreground">
         <img
           src={readingHero}
