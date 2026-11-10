@@ -1,10 +1,17 @@
+    
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { queryOptions, useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Heart } from 'lucide-react';
-import { Brand } from '@/components/Brand';
+import { Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { authorizedLibrary, favoriteIds, setFavorite, verifiedAccess, readerCloud } from '../lib/cloud';
+import { ReaderMenu } from '../components/ReaderMenu';
+import {
+  authorizedLibrary,
+  favoriteIds,
+  setFavorite,
+  verifiedAccess,
+  readerCloud,
+} from '../lib/cloud';
 
 const favoritesOptions = queryOptions({
   queryKey: ['android-favorites'],
@@ -123,20 +130,26 @@ function Favorites() {
     }
   }
 
+  async function logout() {
+    setError('');
+
+    try {
+      await queryClient.cancelQueries();
+      queryClient.clear();
+
+      await readerCloud().auth.signOut({ scope: 'local' });
+
+      await navigate({ to: '/', replace: true });
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : 'Não foi possível sair.',
+      );
+    }
+  }
+
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b bg-card/95 px-4 py-3 backdrop-blur">
-        <Brand />
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate({ to: '/biblioteca' })}
-        >
-          <ArrowLeft className="mr-1 size-4" />
-          Biblioteca
-        </Button>
-      </header>
+      <ReaderMenu onLogout={logout} />
 
       <main className="mx-auto max-w-6xl px-5 py-7">
         <h1 className="flex items-center gap-2 text-3xl font-bold">
@@ -202,4 +215,3 @@ function Favorites() {
     </div>
   );
 }
-
