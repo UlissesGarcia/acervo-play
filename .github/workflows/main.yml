@@ -49,6 +49,13 @@ jobs:
 
       - name: Sincronizar Capacitor
         run: npx cap sync android
+        
+      - name: Conferir AndroidManifest gerado
+        run: |
+          echo "=== CONTEÚDO DO MANIFEST ==="
+          nl -ba android/app/src/main/AndroidManifest.xml | head -40
+          echo "=== PRIMEIROS BYTES ==="
+          od -An -tx1 -N100 android/app/src/main/AndroidManifest.xml
 
       - name: Preparar Gradle
         run: chmod +x android/gradlew
