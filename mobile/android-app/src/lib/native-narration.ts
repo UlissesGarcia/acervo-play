@@ -9,6 +9,12 @@ import type {
 type NativeNarrationPlugin = {
   capabilities(): Promise<MobileCapabilities>;
   voices(): Promise<{ voices: MobileVoice[] }>;
+  start(options: {
+    text: string;
+    title?: string;
+  }): Promise<void>;
+  pause(): Promise<void>;
+  stop(): Promise<void>;
 };
 
 export const NativeNarration = registerPlugin<NativeNarrationPlugin>(
@@ -23,4 +29,19 @@ export async function getNativeNarrationInfo() {
     capabilities,
     voices: response.voices,
   };
+}
+
+export async function startNativeNarration(
+  text: string,
+  title = 'Acervo Play'
+) {
+  return NativeNarration.start({ text, title });
+}
+
+export async function pauseNativeNarration() {
+  return NativeNarration.pause();
+}
+
+export async function stopNativeNarration() {
+  return NativeNarration.stop();
 }
