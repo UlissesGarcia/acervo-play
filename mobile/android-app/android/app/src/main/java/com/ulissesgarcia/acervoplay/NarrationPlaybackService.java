@@ -135,25 +135,26 @@ public class NarrationPlaybackService extends Service
     }
 
     private void startPlaybackForeground() {
-        Notification notification = new Notification.Builder(
-            this,
-            CHANNEL_ID
-        )
-            .setContentTitle("Acervo Play")
-            .setContentText(bookTitle)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setOngoing(true)
-            .build();
+    Notification notification = new NotificationCompat.Builder(
+        this,
+        CHANNEL_ID
+    )
+        .setContentTitle("Acervo Play")
+        .setContentText(bookTitle)
+        .setSmallIcon(R.mipmap.ic_launcher)
+        .setOngoing(true)
+        .setPriority(NotificationCompat.PRIORITY_LOW)
+        .build();
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            );
-        } else {
-            startForeground(NOTIFICATION_ID, notification);
-        }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        startForeground(
+            NOTIFICATION_ID,
+            notification,
+            android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+        );
+    } else {
+        startForeground(NOTIFICATION_ID, notification);
+    }
     }
 
     private void createNotificationChannel() {
