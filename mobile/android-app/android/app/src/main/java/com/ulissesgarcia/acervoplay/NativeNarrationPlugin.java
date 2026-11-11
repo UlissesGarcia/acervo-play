@@ -6,6 +6,8 @@ import android.os.Build;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 
+import androidx.core.content.ContextCompat;
+
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -38,7 +40,7 @@ public class NativeNarrationPlugin extends Plugin {
 
         result.put("version", 1);
         result.put("localVoices", ttsReady);
-        result.put("backgroundAudio", false);
+        result.put("backgroundAudio", true);
         result.put("ownsQueue", false);
 
         call.resolve(result);
@@ -57,6 +59,7 @@ public class NativeNarrationPlugin extends Plugin {
         if (availableVoices != null) {
             for (Voice voice : availableVoices) {
                 JSObject item = new JSObject();
+
                 Locale locale = voice.getLocale();
 
                 item.put("id", voice.getName());
@@ -80,27 +83,24 @@ public class NativeNarrationPlugin extends Plugin {
         String title = call.getString("title", "Acervo Play");
 
         if (text == null || text.trim().isEmpty()) {
-            call.reject("O texto da narração está vazio.");
+            call.reject("Não há texto para narrar.");
             return;
         }
 
-        Intent intent = new Intent(
-            getContext(),
-            NarrationPlaybackService.class
-        );
-
-        intent.setAction(NarrationPlaybackService.ACTION_PLAY);
-        intent.putExtra(NarrationPlaybackService.EXTRA_TEXT, text);
-        intent.putExtra(NarrationPlaybackService.EXTRA_TITLE, title);
-
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                getContext().startForegroundService(intent);
-            } else {
-                getContext().startService(intent);
-            }
+            Intent intent = new Intent(
+                getContext(),
+                NarrationPlaybackService.class
+            );
+
+            intent.setAction(NarrationPlaybackService.ACTION_PLAY);
+            intent.putExtra(NarrationPlaybackService.EXTRA_TEXT, text);
+            intent.putExtra(NarrationPlaybackService.EXTRA_TITLE, title);
+
+            ContextCompat.startForegroundService(getContext(), intent);
 
             call.resolve();
+
         } catch (Exception error) {
             call.reject("Não foi possível iniciar a narração.", error);
         }
@@ -108,27 +108,34 @@ public class NativeNarrationPlugin extends Plugin {
 
     @PluginMethod
     public void pause(PluginCall call) {
-        sendServiceAction(NarrationPlaybackService.ACTION_PAUSE, call);
+        dispatchCommand(
+            call,
+            NarrationPlaybackService.ACTION_PAUSE
+        );
     }
 
     @PluginMethod
     public void stop(PluginCall call) {
-        sendServiceAction(NarrationPlaybackService.ACTION_STOP, call);
+        dispatchCommand(
+            call,
+            NarrationPlaybackService.ACTION_STOP
+        );
     }
 
-    private void sendServiceAction(String action, PluginCall call) {
-        Intent intent = new Intent(
-            getContext(),
-            NarrationPlaybackService.class
-        );
-
-        intent.setAction(action);
-
+    private void dispatchCommand(PluginCall call, String action) {
         try {
+            Intent intent = new Intent(
+                getContext(),
+                NarrationPlaybackService.class
+            );
+
+            intent.setAction(action);
             getContext().startService(intent);
+
             call.resolve();
+
         } catch (Exception error) {
-            call.reject("Não foi possível controlar a narração.", error);
+            call.reject("Não foi possível enviar o comando à narração.", error);
         }
     }
 }
