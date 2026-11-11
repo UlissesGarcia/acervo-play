@@ -1,6 +1,8 @@
 
 package com.ulissesgarcia.acervoplay;
 
+import android.content.Intent;
+import android.os.Build;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 
@@ -55,16 +57,12 @@ public class NativeNarrationPlugin extends Plugin {
         if (availableVoices != null) {
             for (Voice voice : availableVoices) {
                 JSObject item = new JSObject();
-
                 Locale locale = voice.getLocale();
 
                 item.put("id", voice.getName());
                 item.put("name", voice.getName());
                 item.put("lang", locale.toLanguageTag());
-                item.put(
-                    "local",
-                    !voice.isNetworkConnectionRequired()
-                );
+                item.put("local", !voice.isNetworkConnectionRequired());
 
                 result.put(item);
             }
@@ -74,5 +72,63 @@ public class NativeNarrationPlugin extends Plugin {
         response.put("voices", result);
 
         call.resolve(response);
+    }
+
+    @PluginMethod
+    public void start(PluginCall call) {
+        String text = call.getString("text");
+        String title = call.getString("title", "Acervo Play");
+
+        if (text == null || text.trim().isEmpty()) {
+            call.reject("O texto da narração está vazio.");
+            return;
+        }
+
+        Intent intent = new Intent(
+            getContext(),
+            NarrationPlaybackService.class
+        );
+
+        intent.setAction(NarrationPlaybackService.ACTION_PLAY);
+        intent.putExtra(NarrationPlaybackService.EXTRA_TEXT, text);
+        intent.putExtra(NarrationPlaybackService.EXTRA_TITLE, title);
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                getContext().startForegroundService(intent);
+            } else {
+                getContext().startService(intent);
+            }
+
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Não foi possível iniciar a narração.", error);
+        }
+    }
+
+    @PluginMethod
+    public void pause(PluginCall call) {
+        sendServiceAction(NarrationPlaybackService.ACTION_PAUSE, call);
+    }
+
+    @PluginMethod
+    public void stop(PluginCall call) {
+        sendServiceAction(NarrationPlaybackService.ACTION_STOP, call);
+    }
+
+    private void sendServiceAction(String action, PluginCall call) {
+        Intent intent = new Intent(
+            getContext(),
+            NarrationPlaybackService.class
+        );
+
+        intent.setAction(action);
+
+        try {
+            getContext().startService(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Não foi possível controlar a narração.", error);
+        }
     }
 }
