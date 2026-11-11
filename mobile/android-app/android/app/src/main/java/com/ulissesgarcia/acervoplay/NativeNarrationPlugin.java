@@ -14,8 +14,6 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.util.Locale;
 import java.util.Set;
 
-import org.json.JSONException;
-
 @CapacitorPlugin(name = "NativeNarration")
 public class NativeNarrationPlugin extends Plugin {
 
@@ -55,25 +53,20 @@ public class NativeNarrationPlugin extends Plugin {
         JSArray result = new JSArray();
 
         if (availableVoices != null) {
-            try {
-                for (Voice voice : availableVoices) {
-                    JSObject item = new JSObject();
+            for (Voice voice : availableVoices) {
+                JSObject item = new JSObject();
 
-                    Locale locale = voice.getLocale();
+                Locale locale = voice.getLocale();
 
-                    item.put("id", voice.getName());
-                    item.put("name", voice.getName());
-                    item.put("lang", locale.toLanguageTag());
-                    item.put(
-                        "local",
-                        !voice.isNetworkConnectionRequired()
-                    );
+                item.put("id", voice.getName());
+                item.put("name", voice.getName());
+                item.put("lang", locale.toLanguageTag());
+                item.put(
+                    "local",
+                    !voice.isNetworkConnectionRequired()
+                );
 
-                    result.put(item);
-                }
-            } catch (JSONException error) {
-                call.reject("Não foi possível listar as vozes do aparelho.", error);
-                return;
+                result.put(item);
             }
         }
 
