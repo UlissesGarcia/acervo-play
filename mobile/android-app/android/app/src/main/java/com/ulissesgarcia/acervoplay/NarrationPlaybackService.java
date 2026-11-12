@@ -4,8 +4,11 @@ package com.ulissesgarcia.acervoplay;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.os.Build;
 import android.os.IBinder;
 import android.speech.tts.TextToSpeech;
@@ -35,6 +38,8 @@ public class NarrationPlaybackService extends Service
     private static final int NOTIFICATION_ID = 1001;
 
     private TextToSpeech tts;
+    private MediaSession mediaSession;
+
     private boolean ready = false;
     private boolean paused = false;
     private boolean foregroundStarted = false;
@@ -51,7 +56,32 @@ public class NarrationPlaybackService extends Service
     @Override
     public void onCreate() {
         super.onCreate();
+
         createNotificationChannel();
+
+        mediaSession = new MediaSession(this, "AcervoPlaySession");
+        mediaSession.setFlags(
+            MediaSession.FLAG_HANDLES_MEDIA_BUTTONS |
+            MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS
+        );
+
+        mediaSession.setCallback(new MediaSession.Callback() {
+            @Override
+            public void onPlay() {
+                resumePlayback();
+            }
+
+            @Override
+            public void onPause() {
+                pausePlayback();
+            }
+
+            @Override
+            public void onStop() {
+                stopPlayback();
+            }
+        });
+
         tts = new TextToSpeech(this, this);
     }
 
@@ -104,6 +134,9 @@ public class NarrationPlaybackService extends Service
 
             paused = false;
             playbackRequested = true;
+
+            mediaSession.setActive(true);
+            updatePlaybackState();
 
             startPlaybackForeground();
 
@@ -241,6 +274,9 @@ public class NarrationPlaybackService extends Service
         if (tts != null) {
             tts.stop();
         }
+
+        updatePlaybackState();
+        updateNotification();
     }
 
     private void resumePlayback() {
@@ -248,34 +284,118 @@ public class NarrationPlaybackService extends Service
 
         paused = false;
 
+        updatePlaybackState();
+        updateNotification();
+
         if (ready) {
             speakNextChunk();
         }
     }
 
-    private void startPlaybackForeground() {
-        Notification notification = new NotificationCompat.Builder(
-            this,
-            CHANNEL_ID
-        )
-            .setContentTitle("Acervo Play")
-            .setContentText(bookTitle)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build();
+    private void updatePlaybackState() {
+        if (mediaSession == null) return;
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            );
+        int state;
+
+        if (!playbackRequested) {
+            state = PlaybackState.STATE_STOPPED;
+        } else if (paused) {
+            state = PlaybackState.STATE_PAUSED;
         } else {
-            startForeground(NOTIFICATION_ID, notification);
+            state = PlaybackState.STATE_PLAYING;
         }
 
+        long actions = PlaybackState.ACTION_PLAY |
+            PlaybackState.ACTION_PAUSE |
+            PlaybackState.ACTION_PLAY_PAUSE |
+            PlaybackState.ACTION_STOP;
+
+        PlaybackState playbackState = new PlaybackState.Builder()
+            .setActions(actions)
+            .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1.0f)
+            .build();
+
+        mediaSession.setPlaybackState(playbackState);
+    }
+
+    private PendingIntent createActionIntent(String action, int requestCode) {
+        Intent intent = new Intent(this, NarrationPlaybackService.class);
+        intent.setAction(action);
+
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+
+        return PendingIntent.getService(
+            this,
+            requestCode,
+            intent,
+            flags
+        );
+    }
+
+    private Notification buildNotification() {
+        boolean isPaused = paused;
+
+        NotificationCompat.Action playbackAction;
+
+        if (isPaused) {
+            playbackAction = new NotificationCompat.Action(
+                android.R.drawable.ic_media_play,
+                "Retomar",
+                createActionIntent(ACTION_RESUME, 1)
+            );
+        } else {
+            playbackAction = new NotificationCompat.Action(
+                android.R.drawable.ic_media_pause,
+                "Pausar",
+                createActionIntent(ACTION_PAUSE, 1)
+            );
+        }
+
+        NotificationCompat.Action stopAction =
+            new NotificationCompat.Action(
+                android.R.drawable.ic_media_stop,
+                "Parar",
+                createActionIntent(ACTION_STOP, 2)
+            );
+
+        NotificationCompat.Builder builder =
+            new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle("Acervo Play")
+                .setContentText(bookTitle)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .addAction(playbackAction)
+                .addAction(stopAction)
+                .setStyle(
+                    new androidx.media.app.NotificationCompat.MediaStyle()
+                        .setMediaSession(mediaSession.getSessionToken())
+                        .setShowActionsInCompactView(0, 1)
+                );
+
+        return builder.build();
+    }
+
+    private void startPlaybackForeground() {
+        startForeground(NOTIFICATION_ID, buildNotification());
         foregroundStarted = true;
+    }
+
+    private void updateNotification() {
+        if (!foregroundStarted) return;
+
+        NotificationManager manager =
+            getSystemService(NotificationManager.class);
+
+        if (manager != null) {
+            manager.notify(NOTIFICATION_ID, buildNotification());
+        }
     }
 
     private void createNotificationChannel() {
@@ -305,6 +425,12 @@ public class NarrationPlaybackService extends Service
             tts.stop();
         }
 
+        updatePlaybackState();
+
+        if (mediaSession != null) {
+            mediaSession.setActive(false);
+        }
+
         if (foregroundStarted) {
             stopForeground(STOP_FOREGROUND_REMOVE);
             foregroundStarted = false;
@@ -323,6 +449,12 @@ public class NarrationPlaybackService extends Service
             tts = null;
         }
 
+        if (mediaSession != null) {
+            mediaSession.setActive(false);
+            mediaSession.release();
+            mediaSession = null;
+        }
+
         super.onDestroy();
     }
 
@@ -331,3 +463,4 @@ public class NarrationPlaybackService extends Service
         return null;
     }
                         }
+                
