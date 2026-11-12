@@ -38,8 +38,10 @@ public class NarrationPlaybackService extends Service
     private boolean ready = false;
     private boolean paused = false;
     private boolean foregroundStarted = false;
+    private boolean playbackRequested = false;
 
     private final Queue<String> chunks = new ArrayDeque<>();
+    private String currentChunk = null;
 
     private String bookTitle = "Leitura em andamento";
     private String voiceName = "";
@@ -86,6 +88,7 @@ public class NarrationPlaybackService extends Service
             }
 
             chunks.clear();
+            currentChunk = null;
             splitIntoChunks(text);
 
             bookTitle = intent.getStringExtra(EXTRA_TITLE);
@@ -100,6 +103,7 @@ public class NarrationPlaybackService extends Service
             speechRate = Math.max(0.5f, Math.min(2.0f, speechRate));
 
             paused = false;
+            playbackRequested = true;
 
             startPlaybackForeground();
 
@@ -113,7 +117,7 @@ public class NarrationPlaybackService extends Service
     }
 
     private void splitIntoChunks(String text) {
-        int maxLength = 2500;
+        int maxLength = 700;
         int start = 0;
 
         while (start < text.length()) {
@@ -129,7 +133,7 @@ public class NarrationPlaybackService extends Service
                     Math.max(questionEnd, exclamationEnd)
                 );
 
-                if (boundary > start + 500) {
+                if (boundary > start + 120) {
                     end = boundary + 1;
                 }
             }
@@ -170,7 +174,8 @@ public class NarrationPlaybackService extends Service
 
                 @Override
                 public void onDone(String utteranceId) {
-                    if (!paused) {
+                    if (!paused && playbackRequested) {
+                        currentChunk = null;
                         speakNextChunk();
                     }
                 }
@@ -183,7 +188,10 @@ public class NarrationPlaybackService extends Service
         );
 
         applyVoiceSettings();
-        speakNextChunk();
+
+        if (playbackRequested && !paused) {
+            speakNextChunk();
+        }
     }
 
     private void applyVoiceSettings() {
@@ -202,19 +210,23 @@ public class NarrationPlaybackService extends Service
     }
 
     private void speakNextChunk() {
-        if (!ready || tts == null || paused || chunks.isEmpty()) {
-            if (ready && chunks.isEmpty() && !paused) {
-                stopPlayback();
-            }
+        if (!ready || tts == null || paused || !playbackRequested) {
             return;
         }
 
-        String next = chunks.poll();
+        if (currentChunk == null) {
+            currentChunk = chunks.poll();
+        }
+
+        if (currentChunk == null) {
+            stopPlayback();
+            return;
+        }
 
         String utteranceId = "acervo_" + (++utteranceCounter);
 
         tts.speak(
-            next,
+            currentChunk,
             TextToSpeech.QUEUE_FLUSH,
             null,
             utteranceId
@@ -222,6 +234,8 @@ public class NarrationPlaybackService extends Service
     }
 
     private void pausePlayback() {
+        if (!playbackRequested || paused) return;
+
         paused = true;
 
         if (tts != null) {
@@ -230,7 +244,7 @@ public class NarrationPlaybackService extends Service
     }
 
     private void resumePlayback() {
-        if (!paused) return;
+        if (!paused || !playbackRequested) return;
 
         paused = false;
 
@@ -283,6 +297,8 @@ public class NarrationPlaybackService extends Service
 
     private void stopPlayback() {
         paused = false;
+        playbackRequested = false;
+        currentChunk = null;
         chunks.clear();
 
         if (tts != null) {
@@ -299,6 +315,8 @@ public class NarrationPlaybackService extends Service
 
     @Override
     public void onDestroy() {
+        playbackRequested = false;
+
         if (tts != null) {
             tts.stop();
             tts.shutdown();
@@ -312,4 +330,4 @@ public class NarrationPlaybackService extends Service
     public IBinder onBind(Intent intent) {
         return null;
     }
-    }
+                        }
