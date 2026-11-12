@@ -374,10 +374,10 @@ public class NarrationPlaybackService extends Service
                 .addAction(playbackAction)
                 .addAction(stopAction)
                 .setStyle(
-                    new androidx.media.app.NotificationCompat.MediaStyle()
-                        .setMediaSession(mediaSession.getSessionToken())
-                        .setShowActionsInCompactView(0, 1)
-                );
+    new Notification.MediaStyle()
+        .setMediaSession(mediaSession.getSessionToken())
+        .setShowActionsInCompactView(0, 1)
+);
 
         return builder.build();
     }
