@@ -12,8 +12,11 @@ type NativeNarrationPlugin = {
   start(options: {
     text: string;
     title?: string;
+    voice?: string;
+    rate?: number;
   }): Promise<void>;
   pause(): Promise<void>;
+  resume(): Promise<void>;
   stop(): Promise<void>;
 };
 
@@ -33,13 +36,24 @@ export async function getNativeNarrationInfo() {
 
 export async function startNativeNarration(
   text: string,
-  title = 'Acervo Play'
+  title = 'Acervo Play',
+  voice = '',
+  rate = 1.0
 ) {
-  return NativeNarration.start({ text, title });
+  return NativeNarration.start({
+    text,
+    title,
+    voice,
+    rate,
+  });
 }
 
 export async function pauseNativeNarration() {
   return NativeNarration.pause();
+}
+
+export async function resumeNativeNarration() {
+  return NativeNarration.resume();
 }
 
 export async function stopNativeNarration() {
