@@ -10,29 +10,41 @@ import android.os.Build;
 import android.os.IBinder;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+
 import androidx.core.app.NotificationCompat;
 
+import java.util.ArrayDeque;
 import java.util.Locale;
+import java.util.Queue;
 
 public class NarrationPlaybackService extends Service
         implements TextToSpeech.OnInitListener {
 
     public static final String ACTION_PLAY = "ACERVO_PLAY";
     public static final String ACTION_PAUSE = "ACERVO_PAUSE";
+    public static final String ACTION_RESUME = "ACERVO_RESUME";
     public static final String ACTION_STOP = "ACERVO_STOP";
 
     public static final String EXTRA_TEXT = "text";
     public static final String EXTRA_TITLE = "title";
+    public static final String EXTRA_VOICE = "voice";
+    public static final String EXTRA_RATE = "rate";
 
     private static final String CHANNEL_ID = "acervo_narration";
     private static final int NOTIFICATION_ID = 1001;
 
     private TextToSpeech tts;
     private boolean ready = false;
-    private boolean pendingPlay = false;
+    private boolean paused = false;
+    private boolean foregroundStarted = false;
 
-    private String pendingText = "";
+    private final Queue<String> chunks = new ArrayDeque<>();
+
     private String bookTitle = "Leitura em andamento";
+    private String voiceName = "";
+    private float speechRate = 1.0f;
+    private int utteranceCounter = 0;
 
     @Override
     public void onCreate() {
@@ -44,7 +56,7 @@ public class NarrationPlaybackService extends Service
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) {
-            stopSelf();
+            stopPlayback();
             return START_NOT_STICKY;
         }
 
@@ -56,47 +68,99 @@ public class NarrationPlaybackService extends Service
         }
 
         if (ACTION_PAUSE.equals(action)) {
-            if (tts != null) {
-                tts.stop();
-            }
-            pendingPlay = false;
+            pausePlayback();
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_RESUME.equals(action)) {
+            resumePlayback();
             return START_NOT_STICKY;
         }
 
         if (ACTION_PLAY.equals(action)) {
-            pendingText = intent.getStringExtra(EXTRA_TEXT);
-            bookTitle = intent.getStringExtra(EXTRA_TITLE);
+            String text = intent.getStringExtra(EXTRA_TEXT);
 
-            if (pendingText == null || pendingText.trim().isEmpty()) {
-                stopSelf();
+            if (text == null || text.trim().isEmpty()) {
+                stopPlayback();
                 return START_NOT_STICKY;
             }
 
+            chunks.clear();
+            splitIntoChunks(text);
+
+            bookTitle = intent.getStringExtra(EXTRA_TITLE);
+            if (bookTitle == null || bookTitle.trim().isEmpty()) {
+                bookTitle = "Leitura em andamento";
+            }
+
+            voiceName = intent.getStringExtra(EXTRA_VOICE);
+            if (voiceName == null) voiceName = "";
+
+            speechRate = intent.getFloatExtra(EXTRA_RATE, 1.0f);
+            speechRate = Math.max(0.5f, Math.min(2.0f, speechRate));
+
+            paused = false;
+
             startPlaybackForeground();
 
-            pendingPlay = true;
-
             if (ready) {
-                speakPendingText();
+                applyVoiceSettings();
+                speakNextChunk();
             }
         }
 
         return START_NOT_STICKY;
     }
 
+    private void splitIntoChunks(String text) {
+        int maxLength = 2500;
+        int start = 0;
+
+        while (start < text.length()) {
+            int end = Math.min(start + maxLength, text.length());
+
+            if (end < text.length()) {
+                int sentenceEnd = text.lastIndexOf('.', end);
+                int questionEnd = text.lastIndexOf('?', end);
+                int exclamationEnd = text.lastIndexOf('!', end);
+
+                int boundary = Math.max(
+                    sentenceEnd,
+                    Math.max(questionEnd, exclamationEnd)
+                );
+
+                if (boundary > start + 500) {
+                    end = boundary + 1;
+                }
+            }
+
+            String chunk = text.substring(start, end).trim();
+
+            if (!chunk.isEmpty()) {
+                chunks.offer(chunk);
+            }
+
+            start = end;
+        }
+    }
+
     @Override
     public void onInit(int status) {
         if (status != TextToSpeech.SUCCESS || tts == null) {
             ready = false;
+            stopPlayback();
             return;
         }
 
-        int languageResult = tts.setLanguage(
-            new Locale("pt", "BR")
-        );
+        int result = tts.setLanguage(new Locale("pt", "BR"));
 
-        ready = languageResult != TextToSpeech.LANG_MISSING_DATA
-            && languageResult != TextToSpeech.LANG_NOT_SUPPORTED;
+        ready = result != TextToSpeech.LANG_MISSING_DATA
+            && result != TextToSpeech.LANG_NOT_SUPPORTED;
+
+        if (!ready) {
+            stopPlayback();
+            return;
+        }
 
         tts.setOnUtteranceProgressListener(
             new UtteranceProgressListener() {
@@ -106,55 +170,98 @@ public class NarrationPlaybackService extends Service
 
                 @Override
                 public void onDone(String utteranceId) {
+                    if (!paused) {
+                        speakNextChunk();
+                    }
                 }
 
                 @Override
                 public void onError(String utteranceId) {
+                    stopPlayback();
                 }
             }
         );
 
-        if (ready && pendingPlay) {
-            speakPendingText();
+        applyVoiceSettings();
+        speakNextChunk();
+    }
+
+    private void applyVoiceSettings() {
+        if (tts == null) return;
+
+        tts.setSpeechRate(speechRate);
+
+        if (!voiceName.isEmpty()) {
+            for (Voice voice : tts.getVoices()) {
+                if (voice.getName().equals(voiceName)) {
+                    tts.setVoice(voice);
+                    return;
+                }
+            }
         }
     }
 
-    private void speakPendingText() {
-        if (!ready || tts == null || !pendingPlay) {
+    private void speakNextChunk() {
+        if (!ready || tts == null || paused || chunks.isEmpty()) {
+            if (ready && chunks.isEmpty() && !paused) {
+                stopPlayback();
+            }
             return;
         }
 
-        pendingPlay = false;
+        String next = chunks.poll();
+
+        String utteranceId = "acervo_" + (++utteranceCounter);
 
         tts.speak(
-            pendingText,
+            next,
             TextToSpeech.QUEUE_FLUSH,
             null,
-            "acervo_narration_chunk"
+            utteranceId
         );
+    }
+
+    private void pausePlayback() {
+        paused = true;
+
+        if (tts != null) {
+            tts.stop();
+        }
+    }
+
+    private void resumePlayback() {
+        if (!paused) return;
+
+        paused = false;
+
+        if (ready) {
+            speakNextChunk();
+        }
     }
 
     private void startPlaybackForeground() {
-    Notification notification = new NotificationCompat.Builder(
-        this,
-        CHANNEL_ID
-    )
-        .setContentTitle("Acervo Play")
-        .setContentText(bookTitle)
-        .setSmallIcon(R.mipmap.ic_launcher)
-        .setOngoing(true)
-        .setPriority(NotificationCompat.PRIORITY_LOW)
-        .build();
+        Notification notification = new NotificationCompat.Builder(
+            this,
+            CHANNEL_ID
+        )
+            .setContentTitle("Acervo Play")
+            .setContentText(bookTitle)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build();
 
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        startForeground(
-            NOTIFICATION_ID,
-            notification,
-            android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-        );
-    } else {
-        startForeground(NOTIFICATION_ID, notification);
-    }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            );
+        } else {
+            startForeground(NOTIFICATION_ID, notification);
+        }
+
+        foregroundStarted = true;
     }
 
     private void createNotificationChannel() {
@@ -175,13 +282,18 @@ public class NarrationPlaybackService extends Service
     }
 
     private void stopPlayback() {
-        pendingPlay = false;
+        paused = false;
+        chunks.clear();
 
         if (tts != null) {
             tts.stop();
         }
 
-        stopForeground(STOP_FOREGROUND_REMOVE);
+        if (foregroundStarted) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            foregroundStarted = false;
+        }
+
         stopSelf();
     }
 
@@ -200,4 +312,4 @@ public class NarrationPlaybackService extends Service
     public IBinder onBind(Intent intent) {
         return null;
     }
-            }
+    }
