@@ -2,9 +2,6 @@
 package com.ulissesgarcia.acervoplay;
 
 import android.content.Intent;
-import android.os.Build;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.Voice;
 
 import androidx.core.content.ContextCompat;
 
@@ -14,6 +11,9 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 
 import java.util.Locale;
 import java.util.Set;
@@ -28,21 +28,17 @@ public class NativeNarrationPlugin extends Plugin {
     public void load() {
         textToSpeech = new TextToSpeech(
             getContext(),
-            status -> {
-                ttsReady = status == TextToSpeech.SUCCESS;
-            }
+            status -> ttsReady = status == TextToSpeech.SUCCESS
         );
     }
 
     @PluginMethod
     public void capabilities(PluginCall call) {
         JSObject result = new JSObject();
-
         result.put("version", 1);
         result.put("localVoices", ttsReady);
         result.put("backgroundAudio", true);
-        result.put("ownsQueue", false);
-
+        result.put("ownsQueue", true);
         call.resolve(result);
     }
 
@@ -59,7 +55,6 @@ public class NativeNarrationPlugin extends Plugin {
         if (availableVoices != null) {
             for (Voice voice : availableVoices) {
                 JSObject item = new JSObject();
-
                 Locale locale = voice.getLocale();
 
                 item.put("id", voice.getName());
@@ -73,7 +68,6 @@ public class NativeNarrationPlugin extends Plugin {
 
         JSObject response = new JSObject();
         response.put("voices", result);
-
         call.resolve(response);
     }
 
@@ -96,9 +90,16 @@ public class NativeNarrationPlugin extends Plugin {
             intent.setAction(NarrationPlaybackService.ACTION_PLAY);
             intent.putExtra(NarrationPlaybackService.EXTRA_TEXT, text);
             intent.putExtra(NarrationPlaybackService.EXTRA_TITLE, title);
+            intent.putExtra(
+                NarrationPlaybackService.EXTRA_VOICE,
+                call.getData().optString("voice", "")
+            );
+            intent.putExtra(
+                NarrationPlaybackService.EXTRA_RATE,
+                (float) call.getData().optDouble("rate", 1.0)
+            );
 
             ContextCompat.startForegroundService(getContext(), intent);
-
             call.resolve();
 
         } catch (Exception error) {
@@ -108,18 +109,17 @@ public class NativeNarrationPlugin extends Plugin {
 
     @PluginMethod
     public void pause(PluginCall call) {
-        dispatchCommand(
-            call,
-            NarrationPlaybackService.ACTION_PAUSE
-        );
+        dispatchCommand(call, NarrationPlaybackService.ACTION_PAUSE);
+    }
+
+    @PluginMethod
+    public void resume(PluginCall call) {
+        dispatchCommand(call, NarrationPlaybackService.ACTION_RESUME);
     }
 
     @PluginMethod
     public void stop(PluginCall call) {
-        dispatchCommand(
-            call,
-            NarrationPlaybackService.ACTION_STOP
-        );
+        dispatchCommand(call, NarrationPlaybackService.ACTION_STOP);
     }
 
     private void dispatchCommand(PluginCall call, String action) {
@@ -131,11 +131,19 @@ public class NativeNarrationPlugin extends Plugin {
 
             intent.setAction(action);
             getContext().startService(intent);
-
             call.resolve();
 
         } catch (Exception error) {
             call.reject("Não foi possível enviar o comando à narração.", error);
         }
     }
-}
+
+    @Override
+    protected void handleOnDestroy() {
+        if (textToSpeech != null) {
+            textToSpeech.shutdown();
+            textToSpeech = null;
+        }
+        super.handleOnDestroy();
+    }
+        }
