@@ -378,7 +378,7 @@ public class NarrationPlaybackService extends Service
 
         NotificationCompat.Action stopAction =
             new NotificationCompat.Action(
-                android.R.drawable.ic_media_stop,
+                android.R.drawable.ic_delete,
                 "Parar",
                 createActionIntent(ACTION_STOP, 2)
             );
