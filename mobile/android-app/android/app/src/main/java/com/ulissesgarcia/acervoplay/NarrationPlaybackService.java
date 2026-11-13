@@ -458,8 +458,13 @@ public class NarrationPlaybackService extends Service
         }
 
         if (foregroundStarted) {
-            stopForeground(STOP_FOREGROUND_REMOVE);
-            foregroundStarted = false;
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        stopForeground(Service.STOP_FOREGROUND_REMOVE);
+    } else {
+        stopForeground(true);
+    }
+
+    foregroundStarted = false;
         }
 
         stopSelf();
