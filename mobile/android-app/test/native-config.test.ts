@@ -25,13 +25,19 @@ describe('Android native packaging and security', () => {
       expect(body).toContain('<exclude domain="database" path="." />');
     }
   });
-  it('requests only internet and media-playback service permissions, without storage or recording', () => {
+  it('requests only internet, media-playback service and wake permissions, without storage or recording', () => {
     const manifest = read('app/src/main/AndroidManifest.xml');
     const permissions = [...manifest.matchAll(/<uses-permission android:name="([^"]+)"/g)].map(match => match[1]);
-    expect(permissions).toEqual(['android.permission.INTERNET', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK']);
+    expect(permissions).toEqual(['android.permission.INTERNET', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'android.permission.WAKE_LOCK']);
     const service = manifest.split('android:name=".NarrationPlaybackService"')[1]?.split('/>')[0];
     expect(service).toContain('android:exported="false"');
     expect(service).toContain('android:foregroundServiceType="mediaPlayback"');
+  });
+  it('registers the device-voice narration plugin and uses installed, non-network voices only', () => {
+    expect(read('app/src/main/java/com/ulissesgarcia/acervoplay/MainActivity.java')).toContain('registerPlugin(NativeNarrationPlugin.class)');
+    const plugin = read('app/src/main/java/com/ulissesgarcia/acervoplay/NativeNarrationPlugin.java');
+    expect(plugin).toContain('voice.isNetworkConnectionRequired() || !installed');
+    expect(plugin).not.toMatch(/https?:\/\//);
   });
   it('packages local SPA content without a remote server URL', () => {
     const config = JSON.parse(read('app/src/main/assets/capacitor.config.json'));

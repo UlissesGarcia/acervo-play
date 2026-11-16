@@ -11,7 +11,7 @@ const gradle = read('mobile/android-app/android/app/build.gradle');
 
 describe('Production AAB workflow', () => {
   it('runs only when started by hand from main, inside the protected environment', () => {
-    const triggers = release.split('\non:')[1].split('\npermissions:')[0];
+    const triggers = (release.split('\non:')[1] ?? '').split('\npermissions:')[0];
     expect(triggers).toContain('workflow_dispatch:');
     expect(triggers).not.toMatch(/\n  (push|pull_request|pull_request_target|schedule):/);
     expect(release).toContain("if: github.ref == 'refs/heads/main'");
@@ -47,7 +47,7 @@ describe('Production AAB workflow', () => {
     for (const name of ['KEYSTORE_BASE64', 'KEYSTORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD']) {
       expect(release).toContain(`secrets.ANDROID_UPLOAD_${name}`);
     }
-    const cleanup = release.split('- name: Apagar chave de upload do servidor')[1].split('- name:')[0];
+    const cleanup = (release.split('- name: Apagar chave de upload do servidor')[1] ?? '').split('- name:')[0];
     expect(cleanup).toContain('if: always()');
     expect(cleanup).toContain('rm -f "$RUNNER_TEMP/acervo-upload.jks"');
   });

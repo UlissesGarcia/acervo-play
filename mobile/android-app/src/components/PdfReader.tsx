@@ -14,6 +14,8 @@ import {
   Moon,
   Eye,
 } from 'lucide-react';
+import { NarrationBar } from './NarrationBar';
+import { useNativeNarration } from '../lib/use-native-narration';
 import { Button } from '@/components/ui/button';
 import {
   normalizeHighlightRects,
@@ -105,6 +107,110 @@ export function PdfReader({
   } | null>(null);
 
   const [readyPage, setReadyPage] = useState(0);
+  const [renderScale, setRenderScale] = useState(0);
+  const pointerStart = useRef<{ x: number; y: number; time: number } | null>(null);
+  const spokenRef = useRef<HTMLDivElement>(null);
+
+  // Leitura em voz alta com as vozes do próprio aparelho, inclusive com a tela bloqueada
+  const narration = useNativeNarration({
+    doc,
+    page,
+    userId: data.access.userId,
+    title: data.book.title,
+    savedAudio:
+      data.progress?.audio_page
+        ? { page: data.progress.audio_page, chunk: data.progress.audio_chunk ?? 0 }
+        : null,
+    onFollowPage: setPage,
+    onSaveAudio: (audioPage, audioChunk) => {
+      void saveProgress({
+        user_id: data.access.userId,
+        book_id: data.book.id,
+        page: audioPage,
+        total_pages: doc?.numPages ?? data.progress?.total_pages ?? audioPage,
+        audio_page: audioPage,
+        audio_chunk: audioChunk,
+        updated_at: new Date().toISOString(),
+      }).catch(() => {});
+    },
+  });
+
+  const [spoken, setSpoken] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+
+  useEffect(() => {
+    const target = narration.active;
+    if (!target || target.page !== page || target.word < 0 || narration.status === 'idle') {
+      setSpoken(null);
+      return;
+    }
+    let current = true;
+    void narration.wordBox(target.page, target.word).then(box => {
+      if (current) setSpoken(box ?? null);
+    }).catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [narration.active, narration.status, narration.wordBox, page]);
+
+  useEffect(() => {
+    spokenRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [spoken]);
+
+  // Navegação manual: durante a narração, recomeça na página escolhida
+  function goToPage(target: number) {
+    const total = doc?.numPages ?? target;
+    const next = Math.min(Math.max(1, target), total);
+    setPage(next);
+    narration.restartAt(next);
+  }
+
+  // Toque curto numa palavra inicia a leitura dali; seleção arrastada continua marcando texto
+  function playFromTap(event: React.MouseEvent<HTMLDivElement>) {
+    const start = pointerStart.current;
+    pointerStart.current = null;
+    if (
+      !narration.available ||
+      !start ||
+      event.detail > 1 ||
+      Date.now() - start.time > 450 ||
+      Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6 ||
+      window.getSelection()?.toString().trim()
+    ) {
+      return;
+    }
+    const container = textLayer.current;
+    if (!container || !(event.target instanceof HTMLElement)) return;
+    const target = event.target.closest('span[role="presentation"]');
+    if (!target) return;
+    let index = 0;
+    for (const span of container.querySelectorAll('span[role="presentation"]')) {
+      const node = span.firstChild;
+      const matches = Array.from((span.textContent ?? '').matchAll(/\S+/g));
+      if (span === target && node?.nodeType === Node.TEXT_NODE) {
+        for (let i = 0; i < matches.length; i++) {
+          const match = matches[i];
+          if (!match) continue;
+          const range = document.createRange();
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          if (
+            Array.from(range.getClientRects()).some(
+              rect =>
+                event.clientX >= rect.left &&
+                event.clientX <= rect.right &&
+                event.clientY >= rect.top &&
+                event.clientY <= rect.bottom,
+            )
+          ) {
+            void narration.playFromWord(index + i);
+            return;
+          }
+        }
+        return;
+      }
+      index += matches.length;
+    }
+  }
 
   // Preferências recuperadas do aparelho
   const [preferences] = useState(() =>
@@ -248,6 +354,7 @@ export function PdfReader({
 
       surface.current.style.width = `${viewport.width}px`;
       surface.current.style.height = `${viewport.height}px`;
+      setRenderScale(scale);
 
       const render = pdfPage.render({
         canvasContext: context,
@@ -455,7 +562,7 @@ export function PdfReader({
 
   return (
     <main
-      className="min-h-dvh"
+      className="min-h-dvh pb-28"
       style={{
         backgroundColor: colors.background,
         color: colors.text,
@@ -503,7 +610,7 @@ export function PdfReader({
           size="icon"
           aria-label="Página anterior"
           disabled={!doc || page <= 1}
-          onClick={() => setPage(value => value - 1)}
+          onClick={() => goToPage(page - 1)}
           className="border-[#B55234] text-[#B55234]"
         >
           <ChevronLeft />
@@ -518,7 +625,7 @@ export function PdfReader({
           size="icon"
           aria-label="Próxima página"
           disabled={!doc || page >= doc.numPages}
-          onClick={() => setPage(value => value + 1)}
+          onClick={() => goToPage(page + 1)}
           className="border-[#B55234] text-[#B55234]"
         >
           <ChevronRight />
@@ -788,10 +895,31 @@ export function PdfReader({
               )}
           </div>
 
+          {spoken && renderScale > 0 && (
+            <div
+              ref={spokenRef}
+              aria-hidden
+              className="pointer-events-none absolute rounded-sm bg-primary/35 ring-1 ring-primary transition-all duration-100"
+              style={{
+                left: spoken.x * renderScale - 2,
+                top: spoken.y * renderScale - 1,
+                width: spoken.w * renderScale + 4,
+                height: spoken.h * renderScale * 1.15 + 2,
+              }}
+            />
+          )}
+
           <div
             ref={textLayer}
             className="reader-text-layer"
             aria-label="Texto do livro"
+            onPointerDown={event => {
+              pointerStart.current = { x: event.clientX, y: event.clientY, time: Date.now() };
+            }}
+            onPointerCancel={() => {
+              pointerStart.current = null;
+            }}
+            onClick={playFromTap}
           />
         </div>
       </div>
@@ -840,7 +968,7 @@ export function PdfReader({
               <Button
                 variant="ghost"
                 className="h-auto min-w-0 flex-1 flex-col items-start whitespace-normal text-left"
-                onClick={() => setPage(row.page)}
+                onClick={() => goToPage(row.page)}
                 style={{ color: colors.text }}
               >
                 <span className="text-xs font-semibold text-[#B55234]">
@@ -863,6 +991,8 @@ export function PdfReader({
           ))
         )}
       </section>
+
+      {doc && <NarrationBar narration={narration} />}
     </main>
   );
 }
