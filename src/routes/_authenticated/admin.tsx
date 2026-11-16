@@ -96,7 +96,7 @@ function Accounts() {
   }
 
   async function run(p: Promise<unknown>, msg: string) {
-    try { await p; toast.success(msg); refresh(); } catch (e) { toast.error((e as Error).message); }
+    try { await p; toast.success(msg); refresh(); return true; } catch (e) { toast.error((e as Error).message); return false; }
   }
 
   async function renew(id: string, plan: string, current: string | null) {
@@ -133,7 +133,7 @@ function Accounts() {
           <option value="admins">Administradores</option>
         </select>
       </div>
-      <form className={`${box} grid gap-3 md:grid-cols-6`} onSubmit={(e) => { e.preventDefault(); if (f.role === "admin" && !confirm(`Criar ${f.name} como administrador? Essa conta terá acesso total ao painel.`)) return; run(create({ data: f.role === "admin" ? { name: f.name, email: f.email, password: f.password, role: "admin" } : f }), f.role === "admin" ? "Administrador criado" : "Conta criada").then(() => setF({ ...f, name: "", email: "", password: "" })); }}>
+      <form className={`${box} grid gap-3 md:grid-cols-6`} onSubmit={(e) => { e.preventDefault(); if (f.role === "admin" && !confirm(`Criar ${f.name} como administrador? Essa conta terá acesso total ao painel.`)) return; run(create({ data: f.role === "admin" ? { name: f.name, email: f.email, password: f.password, role: "admin" } : f }), f.role === "admin" ? "Administrador criado" : "Conta criada").then((ok) => { if (ok) setF({ ...f, name: "", email: "", password: "" }); }); }}>
         <div><Label>Nome</Label><Input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
         <div><Label>E-mail</Label><Input required type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
         <div><Label>Senha</Label><Input required minLength={6} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></div>
