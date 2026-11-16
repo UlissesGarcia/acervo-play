@@ -1,5 +1,26 @@
 apply plugin: 'com.android.application'
 
+// Release signing comes only from environment variables set by the protected
+// GitHub workflow (or a local shell). No key, password or alias lives in this repository.
+def releaseSigning = [
+    storeFile    : System.getenv('ACERVO_UPLOAD_KEYSTORE_PATH'),
+    storePassword: System.getenv('ACERVO_UPLOAD_KEYSTORE_PASSWORD'),
+    keyAlias     : System.getenv('ACERVO_UPLOAD_KEY_ALIAS'),
+    keyPassword  : System.getenv('ACERVO_UPLOAD_KEY_PASSWORD'),
+]
+def hasReleaseSigning = releaseSigning.values().every { it?.trim() } && file(releaseSigning.storeFile).isFile()
+def usesAndroidStudioSigning = project.hasProperty('android.injected.signing.store.file')
+
+// Play requires a unique, ever-increasing versionCode per upload.
+def acervoVersionCode = (project.findProperty('acervoVersionCode') ?: '1').toString().trim()
+def acervoVersionName = (project.findProperty('acervoVersionName') ?: '1.0').toString().trim()
+if (!(acervoVersionCode ==~ /[1-9][0-9]{0,9}/) || acervoVersionCode.toLong() > 2100000000L) {
+    throw new GradleException("acervoVersionCode inválido: use um número inteiro entre 1 e 2100000000.")
+}
+if (!(acervoVersionName ==~ /[0-9]+(\.[0-9]+){0,3}/)) {
+    throw new GradleException("acervoVersionName inválido: use o formato 1.0.0.")
+}
+
 android {
     namespace = "com.ulissesgarcia.acervoplay"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +28,8 @@ android {
         applicationId "com.ulissesgarcia.acervoplay"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode acervoVersionCode.toInteger()
+        versionName acervoVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +37,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(releaseSigning.storeFile)
+                storePassword releaseSigning.storePassword
+                keyAlias releaseSigning.keyAlias
+                keyPassword releaseSigning.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+            debuggable false
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -44,6 +79,14 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+// Never produce an unsigned or debug-signed production bundle/APK by accident.
+gradle.taskGraph.whenReady { graph ->
+    def wantsRelease = graph.allTasks.any { it.project == project && it.name in ['bundleRelease', 'assembleRelease'] }
+    if (wantsRelease && !hasReleaseSigning && !usesAndroidStudioSigning) {
+        throw new GradleException("Assinatura de produção ausente: defina ACERVO_UPLOAD_KEYSTORE_PATH, ACERVO_UPLOAD_KEYSTORE_PASSWORD, ACERVO_UPLOAD_KEY_ALIAS e ACERVO_UPLOAD_KEY_PASSWORD.")
+    }
+}
 
 try {
     def servicesJSON = file('google-services.json')

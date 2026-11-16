@@ -76,3 +76,23 @@ Ambiente: `java`, `javac`, `sdkmanager` e Gradle global ausentes; JAVA_HOME, AND
 - **Regerar imagens:** `python3 brand/generate_native_brand.py` (Playwright + fontes Playfair Display/Montserrat). Os vetores XML são editados à mão.
 - Os padrões do Capacitor (robô, `splash.png`) foram removidos. O tema de abertura continua `AppTheme.NoActionBarLaunch`, trocado pelo Capacitor por `AppTheme.NoActionBar` ao iniciar; nenhuma função do app foi alterada.
 - Verificado por testes e prévia renderizada; aparência real no lançador e na abertura ainda precisa de conferência em aparelho/emulador.
+
+## AAB de produção pelo GitHub (16/11/2026)
+
+Dois fluxos separados em `.github/workflows/`:
+
+- `main.yml` — **APK de teste** (chave de depuração, a cada push na `main`). Não serve para a Google Play e não usa segredos.
+- `android-release.yml` — **AAB de produção**, só quando acionado à mão (Actions → "Acervo Play - AAB de produção" → Run workflow) a partir da `main`, informando versão (ex.: `1.0.0`) e número da versão (inteiro, sempre maior que o último enviado à Play).
+
+Proteções do fluxo de produção: permissão somente leitura no repositório, token do checkout descartado, ações fixadas por commit, dependências instaladas exatamente pelos `bun.lock`, testes do app antes de compilar, chave restaurada com permissão 600 em pasta temporária e apagada ao final (mesmo em falha), conferência de assinatura (recusa AAB sem assinatura ou com chave de depuração) e soma SHA-256 junto do AAB. O Gradle recusa `bundleRelease`/`assembleRelease` sem as quatro variáveis `ACERVO_UPLOAD_*` (Android Studio com "Generate Signed Bundle" continua funcionando).
+
+### Configuração única (feita pelo dono do repositório)
+
+1. Criar a chave de upload **no seu computador** (guarde o arquivo e as senhas fora do repositório, em local seguro com cópia de segurança):
+   `keytool -genkeypair -v -keystore acervo-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
+2. Converter em texto: `base64 -w 0 acervo-upload.jks > acervo-upload.b64` (macOS: `base64 -i acervo-upload.jks -o acervo-upload.b64`).
+3. No GitHub: Settings → Environments → New environment → `android-production`. Recomendado: em "Deployment protection rules", marcar "Required reviewers" (você) e limitar "Deployment branches" à `main`.
+4. Nesse ambiente, adicionar os segredos: `ANDROID_UPLOAD_KEYSTORE_BASE64` (conteúdo do `.b64`), `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS` (`upload`), `ANDROID_UPLOAD_KEY_PASSWORD`. Apagar o `.b64` depois.
+5. Na Play Console, usar a Assinatura de apps do Google Play; essa chave é a de upload. O resumo da execução mostra a impressão SHA-256 do certificado para conferir em Integridade do app.
+
+O AAB fica disponível 30 dias como artefato da execução. O envio à Play Console continua manual.

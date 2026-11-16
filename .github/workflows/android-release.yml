@@ -1,0 +1,165 @@
+# Gera o AAB de produção do Acervo Play para envio manual à Google Play.
+# Roda somente quando acionado à mão, a partir da branch main, dentro do
+# ambiente protegido "android-production". A chave de upload vem só dos
+# segredos desse ambiente e é apagada do servidor ao final.
+name: Acervo Play - AAB de produção (Google Play)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Versão exibida na loja (ex.: 1.0.0)'
+        required: true
+        type: string
+      version_code:
+        description: 'Número da versão (inteiro, sempre maior que o último enviado à Play)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-production-release
+  cancel-in-progress: false
+
+jobs:
+  release-aab:
+    name: Gerar AAB assinado
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: android-production
+
+    defaults:
+      run:
+        working-directory: mobile/android-app
+
+    env:
+      VERSION_NAME: ${{ inputs.version_name }}
+      VERSION_CODE: ${{ inputs.version_code }}
+
+    steps:
+      - name: Conferir versão informada
+        working-directory: .
+        run: |
+          set -euo pipefail
+          [[ "$VERSION_NAME" =~ ^[0-9]+(\.[0-9]+){0,3}$ ]] || { echo "::error::Versão inválida. Use o formato 1.0.0."; exit 1; }
+          if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || (( VERSION_CODE > 2100000000 )); then
+            echo "::error::Número da versão inválido. Use um inteiro entre 1 e 2100000000."; exit 1
+          fi
+
+      - name: Conferir segredos de assinatura
+        working-directory: .
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Segredo ANDROID_UPLOAD_${name} ausente no ambiente android-production."; missing=1; fi
+          done
+          exit $missing
+
+      - name: Baixar o projeto
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Configurar Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Configurar Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          accept-android-sdk-licenses: 'true'
+          log-accepted-android-sdk-licenses: 'false'
+
+      - name: Instalar dependências exatas do site
+        working-directory: .
+        run: bun install --frozen-lockfile
+
+      - name: Instalar dependências exatas do app
+        run: bun install --frozen-lockfile
+
+      - name: Gerar versão do app
+        run: bun run build
+
+      - name: Sincronizar Capacitor
+        run: bun run android:sync
+
+      - name: Rodar testes do app
+        run: bun run test
+
+      - name: Preparar chave de upload
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ACERVO_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ACERVO_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          KEYSTORE_PATH="$RUNNER_TEMP/acervo-upload.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass:env ACERVO_UPLOAD_KEYSTORE_PASSWORD -alias "$ACERVO_UPLOAD_KEY_ALIAS" > /dev/null \
+            || { echo "::error::A chave de upload não abriu com a senha e o apelido informados."; exit 1; }
+
+      - name: Compilar AAB de produção
+        env:
+          ACERVO_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ACERVO_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ACERVO_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          export ACERVO_UPLOAD_KEYSTORE_PATH="$RUNNER_TEMP/acervo-upload.jks"
+          chmod +x android/gradlew
+          cd android && ./gradlew bundleRelease --no-daemon --stacktrace \
+            -PacervoVersionCode="$VERSION_CODE" -PacervoVersionName="$VERSION_NAME"
+
+      - name: Conferir assinatura do AAB
+        run: |
+          set -euo pipefail
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          test -s "$aab"
+          verify=$(jarsigner -verify "$aab" 2>&1 || true)
+          grep -q "jar verified." <<< "$verify" || { echo "::error::O AAB não está assinado."; exit 1; }
+          cert=$(keytool -printcert -jarfile "$aab")
+          if grep -qi 'CN=Android Debug' <<< "$cert"; then echo "::error::O AAB foi assinado com a chave de testes."; exit 1; fi
+          fingerprint=$(grep -m1 'SHA256:' <<< "$cert" | sed 's/^[[:space:]]*SHA256:[[:space:]]*//')
+          mkdir -p "$RUNNER_TEMP/release"
+          cp "$aab" "$RUNNER_TEMP/release/acervo-play-$VERSION_NAME-$VERSION_CODE.aab"
+          (cd "$RUNNER_TEMP/release" && sha256sum -- *.aab > SHA256SUMS.txt)
+          {
+            echo "## AAB de produção do Acervo Play"
+            echo "- Versão: $VERSION_NAME (número $VERSION_CODE)"
+            echo "- Certificado de upload (SHA-256): \`$fingerprint\`"
+            echo "- Confira que esse certificado é o mesmo cadastrado em Play Console → Integridade do app."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apagar chave de upload do servidor
+        if: always()
+        run: rm -f "$RUNNER_TEMP/acervo-upload.jks"
+
+      - name: Disponibilizar AAB
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Acervo-Play-AAB-${{ inputs.version_name }}-${{ inputs.version_code }}
+          path: |
+            ${{ runner.temp }}/release/*.aab
+            ${{ runner.temp }}/release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

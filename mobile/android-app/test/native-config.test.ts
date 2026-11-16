@@ -25,9 +25,13 @@ describe('Android native packaging and security', () => {
       expect(body).toContain('<exclude domain="database" path="." />');
     }
   });
-  it('requests internet only, without broad storage or recording permissions', () => {
-    const permissions = [...read('app/src/main/AndroidManifest.xml').matchAll(/<uses-permission android:name="([^"]+)"/g)].map(match => match[1]);
-    expect(permissions).toEqual(['android.permission.INTERNET']);
+  it('requests only internet and media-playback service permissions, without storage or recording', () => {
+    const manifest = read('app/src/main/AndroidManifest.xml');
+    const permissions = [...manifest.matchAll(/<uses-permission android:name="([^"]+)"/g)].map(match => match[1]);
+    expect(permissions).toEqual(['android.permission.INTERNET', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK']);
+    const service = manifest.split('android:name=".NarrationPlaybackService"')[1]?.split('/>')[0];
+    expect(service).toContain('android:exported="false"');
+    expect(service).toContain('android:foregroundServiceType="mediaPlayback"');
   });
   it('packages local SPA content without a remote server URL', () => {
     const config = JSON.parse(read('app/src/main/assets/capacitor.config.json'));

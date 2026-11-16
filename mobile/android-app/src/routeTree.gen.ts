@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BibliotecaRouteImport } from './routes/biblioteca'
+import { Route as FavoritosRouteImport } from './routes/favoritos'
+import { Route as MeusLivrosRouteImport } from './routes/meus-livros'
 import { Route as LivroIdRouteImport } from './routes/livro.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +25,16 @@ const BibliotecaRoute = BibliotecaRouteImport.update({
   path: '/biblioteca',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FavoritosRoute = FavoritosRouteImport.update({
+  id: '/favoritos',
+  path: '/favoritos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeusLivrosRoute = MeusLivrosRouteImport.update({
+  id: '/meus-livros',
+  path: '/meus-livros',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LivroIdRoute = LivroIdRouteImport.update({
   id: '/livro/$id',
   path: '/livro/$id',
@@ -32,30 +44,44 @@ const LivroIdRoute = LivroIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/biblioteca': typeof BibliotecaRoute
+  '/favoritos': typeof FavoritosRoute
+  '/meus-livros': typeof MeusLivrosRoute
   '/livro/$id': typeof LivroIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/biblioteca': typeof BibliotecaRoute
+  '/favoritos': typeof FavoritosRoute
+  '/meus-livros': typeof MeusLivrosRoute
   '/livro/$id': typeof LivroIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/biblioteca': typeof BibliotecaRoute
+  '/favoritos': typeof FavoritosRoute
+  '/meus-livros': typeof MeusLivrosRoute
   '/livro/$id': typeof LivroIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/biblioteca' | '/livro/$id'
+  fullPaths: '/' | '/biblioteca' | '/favoritos' | '/meus-livros' | '/livro/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/biblioteca' | '/livro/$id'
-  id: '__root__' | '/' | '/biblioteca' | '/livro/$id'
+  to: '/' | '/biblioteca' | '/favoritos' | '/meus-livros' | '/livro/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/biblioteca'
+    | '/favoritos'
+    | '/meus-livros'
+    | '/livro/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BibliotecaRoute: typeof BibliotecaRoute
+  FavoritosRoute: typeof FavoritosRoute
+  MeusLivrosRoute: typeof MeusLivrosRoute
   LivroIdRoute: typeof LivroIdRoute
 }
 
@@ -75,6 +101,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BibliotecaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/favoritos': {
+      id: '/favoritos'
+      path: '/favoritos'
+      fullPath: '/favoritos'
+      preLoaderRoute: typeof FavoritosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/meus-livros': {
+      id: '/meus-livros'
+      path: '/meus-livros'
+      fullPath: '/meus-livros'
+      preLoaderRoute: typeof MeusLivrosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/livro/$id': {
       id: '/livro/$id'
       path: '/livro/$id'
@@ -88,6 +128,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BibliotecaRoute: BibliotecaRoute,
+  FavoritosRoute: FavoritosRoute,
+  MeusLivrosRoute: MeusLivrosRoute,
   LivroIdRoute: LivroIdRoute,
 }
 export const routeTree = rootRouteImport

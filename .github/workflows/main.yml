@@ -1,5 +1,6 @@
-
-name: Acervo Play - APK para Android
+# APK de TESTE do Acervo Play (chave de depuração, não serve para a Google Play).
+# O AAB de produção é gerado por android-release.yml.
+name: Acervo Play - APK de teste para Android
 
 on:
   workflow_dispatch:
@@ -7,10 +8,18 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-android:
-    name: Gerar APK do Acervo Play
+    name: Gerar APK de teste do Acervo Play
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     defaults:
       run:
@@ -18,56 +27,57 @@ jobs:
 
     steps:
       - name: Baixar o projeto
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
 
+      - name: Configurar Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
       - name: Configurar Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Configurar Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           accept-android-sdk-licenses: 'true'
           log-accepted-android-sdk-licenses: 'false'
 
-      - name: Instalar dependências do projeto original
-        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Instalar dependências exatas do site
         working-directory: .
-        
-      - name: Instalar dependências
-        run: npm install --legacy-peer-deps --no-audit --no-fund
+        run: bun install --frozen-lockfile
 
-      - name: Gerar versão web
-        run: npm run build
+      - name: Instalar dependências exatas do app
+        run: bun install --frozen-lockfile
+
+      - name: Gerar versão do app
+        run: bun run build
 
       - name: Sincronizar Capacitor
-        run: npx cap sync android
-        
-      - name: Conferir AndroidManifest gerado
+        run: bun run android:sync
+
+      - name: Rodar testes do app
+        run: bun run test
+
+      - name: Compilar APK de teste
         run: |
-          echo "=== CONTEÚDO DO MANIFEST ==="
-          nl -ba android/app/src/main/AndroidManifest.xml | head -40
-          echo "=== PRIMEIROS BYTES ==="
-          od -An -tx1 -N100 android/app/src/main/AndroidManifest.xml
+          chmod +x android/gradlew
+          cd android && ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Preparar Gradle
-        run: chmod +x android/gradlew
-
-      - name: Compilar APK
-        run: cd android && ./gradlew assembleDebug --stacktrace --info
-        
       - name: Disponibilizar APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Acervo-Play-APK
+          name: Acervo-Play-APK-teste
           path: mobile/android-app/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
-          
