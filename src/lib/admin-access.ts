@@ -20,3 +20,24 @@ export function filterUserAccesses(rows: UserAccess[], search: string, status: s
     return matches && (status === "todos" || (status === "acessaram" ? !!row.lastSignInAt : !row.lastSignInAt));
   });
 }
+export interface AdminRoleChange {
+  actorId: string;
+  targetId: string;
+  makeAdmin: boolean;
+  targetIsFamily: boolean;
+  targetIsAdmin: boolean;
+  adminCount: number;
+}
+
+/** Returns the reason an administrator role change must be refused, or null when allowed. */
+export function adminRoleChangeError(change: AdminRoleChange): string | null {
+  if (change.makeAdmin) {
+    if (change.targetIsAdmin) return "Esta conta já é administradora";
+    if (change.targetIsFamily) return "Perfis familiares não podem ser administradores";
+    return null;
+  }
+  if (!change.targetIsAdmin) return "Esta conta não é administradora";
+  if (change.targetId === change.actorId) return "Você não pode remover seu próprio acesso de administrador";
+  if (change.adminCount <= 1) return "É preciso manter pelo menos um administrador";
+  return null;
+}

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { sortUserAccesses } from "@/lib/admin-access";
+import { adminRoleChangeError, sortUserAccesses } from "@/lib/admin-access";
 import { activityTotals } from "@/lib/reading-activity";
 
 async function assertAdmin(supabase: any, userId: string) {
@@ -76,10 +76,13 @@ export const createMember = createServerFn({ method: "POST" })
       name: z.string().min(1).max(100),
       plan: z.enum(["mensal", "anual"]).optional(),
       ownerId: z.string().uuid().optional(),
+      role: z.enum(["user", "admin"]).optional(),
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
+    const isAdmin = data.role === "admin";
+    if (isAdmin && data.ownerId) throw new Error("Perfis familiares não podem ser administradores");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     if (data.ownerId) {
       const { count } = await supabaseAdmin.from("profiles").select("id", { count: "exact", head: true }).eq("owner_id", data.ownerId);
@@ -96,7 +99,7 @@ export const createMember = createServerFn({ method: "POST" })
         name: data.name,
         owner_id: data.ownerId ?? "",
         plan: data.plan ?? "mensal",
-        expires_at: data.ownerId ? "" : exp.toISOString(),
+        expires_at: data.ownerId || isAdmin ? "" : exp.toISOString(),
       },
     });
     if (error) throw new Error(error.message);
@@ -104,11 +107,18 @@ export const createMember = createServerFn({ method: "POST" })
     const { error: profileError } = await supabaseAdmin.from("profiles").update({
       owner_id: data.ownerId ?? null,
       plan: data.plan ?? "mensal",
-      expires_at: data.ownerId ? null : exp.toISOString(),
+      expires_at: data.ownerId || isAdmin ? null : exp.toISOString(),
     }).eq("id", created.user.id);
     if (profileError) {
       await supabaseAdmin.auth.admin.deleteUser(created.user.id);
       throw new Error("Não foi possível liberar a conta");
+    }
+    if (isAdmin) {
+      const { error: roleError } = await supabaseAdmin.from("user_roles").insert({ user_id: created.user.id, role: "admin" });
+      if (roleError) {
+        await supabaseAdmin.auth.admin.deleteUser(created.user.id);
+        throw new Error("Não foi possível tornar a conta administradora");
+      }
     }
     return { ok: true };
   });
@@ -133,6 +143,9 @@ export const deleteMember = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
     if (data.id === context.userId) throw new Error("Você não pode excluir a si mesmo");
+    const { data: targetAdmin, error: roleError } = await context.supabase.rpc("has_role", { _user_id: data.id, _role: "admin" });
+    if (roleError) throw new Error("Não foi possível verificar a conta.");
+    if (targetAdmin) throw new Error("Remova o acesso de administrador antes de excluir esta conta");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: kids } = await supabaseAdmin.from("profiles").select("id").eq("owner_id", data.id);
     for (const k of kids ?? []) await supabaseAdmin.auth.admin.deleteUser(k.id);
@@ -149,5 +162,35 @@ export const setMemberPassword = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.auth.admin.updateUserById(data.id, { password: data.password });
     if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const setMemberAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid(), admin: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const [{ data: profile, error: profileError }, { data: admins, error: adminsError }] = await Promise.all([
+      context.supabase.from("profiles").select("id, owner_id").eq("id", data.id).maybeSingle(),
+      context.supabase.from("user_roles").select("user_id").eq("role", "admin"),
+    ]);
+    if (profileError || adminsError) throw new Error("Não foi possível verificar a conta.");
+    if (!profile) throw new Error("Conta não encontrada");
+    const adminIds = new Set((admins ?? []).map((row) => row.user_id));
+    const refusal = adminRoleChangeError({
+      actorId: context.userId,
+      targetId: data.id,
+      makeAdmin: data.admin,
+      targetIsFamily: !!profile.owner_id,
+      targetIsAdmin: adminIds.has(data.id),
+      adminCount: adminIds.size,
+    });
+    if (refusal) throw new Error(refusal);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = data.admin
+      ? await supabaseAdmin.from("user_roles").insert({ user_id: data.id, role: "admin" })
+      : await supabaseAdmin.from("user_roles").delete().eq("user_id", data.id).eq("role", "admin");
+    if (error) throw new Error("Não foi possível alterar o acesso de administrador.");
+    if (data.admin) await supabaseAdmin.from("profiles").update({ active: true }).eq("id", data.id);
     return { ok: true };
   });

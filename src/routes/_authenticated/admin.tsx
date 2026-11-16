@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getMe } from "@/lib/session";
-import { createMember, deleteMember, setMemberPassword, setMemberAccess } from "@/lib/admin.functions";
+import { createMember, deleteMember, setMemberPassword, setMemberAccess, setMemberAdmin } from "@/lib/admin.functions";
 import { AppHeader } from "@/components/AppHeader";
 import { BookCover } from "@/components/BookCover";
 import { AdminUserAccesses, userAccessQueryOptions } from "@/components/AdminUserAccesses";
@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, UserPlus, KeyRound, CalendarPlus, ImagePlus, Star, LockKeyhole, UnlockKeyhole } from "lucide-react";
+import { Trash2, UserPlus, KeyRound, CalendarPlus, ImagePlus, Star, LockKeyhole, UnlockKeyhole, ShieldCheck, ShieldOff } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   loader: async ({ context }) => {
@@ -58,6 +58,7 @@ function Accounts() {
   const del = useServerFn(deleteMember);
   const setPwd = useServerFn(setMemberPassword);
   const setAccess = useServerFn(setMemberAccess);
+  const setAdmin = useServerFn(setMemberAdmin);
   const me = useQuery({ queryKey: ["me"], queryFn: getMe });
   const [changingAccess, setChangingAccess] = useState<string | null>(null);
   async function toggleAccess(id: string, active: boolean) {
@@ -74,9 +75,25 @@ function Accounts() {
     queryKey: ["profiles"],
     queryFn: async () => (await supabase.from("profiles").select("*").order("created_at")).data ?? [],
   });
-  const [f, setF] = useState({ name: "", email: "", password: "", plan: "mensal" as "mensal" | "anual" });
+  const adminRoles = useQuery({
+    queryKey: ["adminRoles"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("user_roles").select("user_id").eq("role", "admin");
+      if (error) throw error;
+      return data.map((row) => row.user_id);
+    },
+  });
+  const adminIds = new Set(adminRoles.data ?? []);
+  const [f, setF] = useState({ name: "", email: "", password: "", plan: "mensal" as "mensal" | "anual", role: "user" as "user" | "admin" });
   const [fam, setFam] = useState<Record<string, { name: string; email: string; password: string }>>({});
-  const refresh = () => qc.invalidateQueries({ queryKey: ["profiles"] });
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["profiles"] }); qc.invalidateQueries({ queryKey: ["adminRoles"] }); };
+  async function toggleAdmin(id: string, name: string | null, isAdmin: boolean) {
+    const question = isAdmin
+      ? `Remover o acesso de administrador de ${name ?? "esta conta"}? A conta volta a ser assinante e passa a depender da validade da assinatura.`
+      : `Tornar ${name ?? "esta conta"} administrador? Ela terá acesso total ao painel: contas, livros, categorias e relatórios.`;
+    if (!confirm(question)) return;
+    await run(setAdmin({ data: { id, admin: !isAdmin } }), isAdmin ? "Acesso de administrador removido" : "Conta agora é administradora");
+  }
 
   async function run(p: Promise<unknown>, msg: string) {
     try { await p; toast.success(msg); refresh(); } catch (e) { toast.error((e as Error).message); }
@@ -89,7 +106,7 @@ function Accounts() {
   }
 
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState<"todos" | "ativos" | "inativos">("todos");
+  const [status, setStatus] = useState<"todos" | "ativos" | "inativos" | "admins">("todos");
 
   const all = list.data ?? [];
   const owners = all
@@ -99,6 +116,7 @@ function Accounts() {
       const matches = !term || p.name?.toLowerCase().includes(term) || p.email?.toLowerCase().includes(term);
       if (!matches) return false;
       if (status === "todos") return true;
+      if (status === "admins") return adminIds.has(p.id);
       const expired = !p.expires_at || new Date(p.expires_at) < new Date();
       const isActive = p.active && !expired;
       return status === "ativos" ? isActive : !isActive;
@@ -108,52 +126,69 @@ function Accounts() {
     <div className="mt-4 space-y-6">
       <div className={`${box} flex flex-wrap items-center gap-2`}>
         <Input placeholder="Buscar por nome ou e-mail..." value={q} onChange={(e) => setQ(e.target.value)} className="min-w-[200px] flex-1" />
-        <select className="h-9 rounded-md border bg-background px-2 text-sm" value={status} onChange={(e) => setStatus(e.target.value as "todos" | "ativos" | "inativos")}>
+        <select className="h-9 rounded-md border bg-background px-2 text-sm" value={status} onChange={(e) => setStatus(e.target.value as "todos" | "ativos" | "inativos" | "admins")}>
           <option value="todos">Todas</option>
           <option value="ativos">Ativas</option>
           <option value="inativos">Inativas</option>
+          <option value="admins">Administradores</option>
         </select>
       </div>
-      <form className={`${box} grid gap-3 md:grid-cols-5`} onSubmit={(e) => { e.preventDefault(); run(create({ data: f }), "Conta criada").then(() => setF({ ...f, name: "", email: "", password: "" })); }}>
+      <form className={`${box} grid gap-3 md:grid-cols-6`} onSubmit={(e) => { e.preventDefault(); if (f.role === "admin" && !confirm(`Criar ${f.name} como administrador? Essa conta terá acesso total ao painel.`)) return; run(create({ data: f.role === "admin" ? { name: f.name, email: f.email, password: f.password, role: "admin" } : f }), f.role === "admin" ? "Administrador criado" : "Conta criada").then(() => setF({ ...f, name: "", email: "", password: "" })); }}>
         <div><Label>Nome</Label><Input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
         <div><Label>E-mail</Label><Input required type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
         <div><Label>Senha</Label><Input required minLength={6} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></div>
-        <div><Label>Plano</Label>
-          <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value as "mensal" | "anual" })}>
-            <option value="mensal">Mensal</option><option value="anual">Anual</option>
+        <div><Label htmlFor="new-account-role">Tipo de conta</Label>
+          <select id="new-account-role" className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as "user" | "admin" })}>
+            <option value="user">Assinante</option><option value="admin">Administrador</option>
           </select>
         </div>
-        <Button className="self-end"><UserPlus className="h-4 w-4" /> Nova conta</Button>
+        {f.role === "user" ? (
+          <div><Label>Plano</Label>
+            <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value as "mensal" | "anual" })}>
+              <option value="mensal">Mensal</option><option value="anual">Anual</option>
+            </select>
+          </div>
+        ) : <p className="self-end text-xs text-muted-foreground">Acesso total ao painel, sem validade.</p>}
+        <Button className="self-end">{f.role === "admin" ? <ShieldCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />} {f.role === "admin" ? "Novo administrador" : "Nova conta"}</Button>
       </form>
 
       {owners.map((o) => {
         const kids = all.filter((p) => p.owner_id === o.id);
         const expired = !o.expires_at || new Date(o.expires_at) < new Date();
         const ff = fam[o.id] ?? { name: "", email: "", password: "" };
+        const isAdmin = adminIds.has(o.id);
+        const isMe = o.id === me.data?.user.id;
         return (
           <div key={o.id} className={box}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="font-semibold">{o.name} <span className="text-sm font-normal text-muted-foreground">{o.email}</span></p>
                 <div className="mt-1 flex flex-wrap gap-2 text-xs">
-                  <Badge variant="secondary">{o.plan}</Badge>
-                  <Badge variant={expired || !o.active ? "destructive" : "default"}>
-                    {!o.active ? "Bloqueada" : !o.expires_at ? "Vitalícia" : expired ? "Expirada" : `Até ${new Date(o.expires_at).toLocaleDateString("pt-BR")}`}
-                  </Badge>
+                  {isAdmin ? (
+                    <Badge className="gap-1"><ShieldCheck className="h-3 w-3" /> Administrador{isMe ? " (você)" : ""}</Badge>
+                  ) : <>
+                    <Badge variant="secondary">{o.plan}</Badge>
+                    <Badge variant={expired || !o.active ? "destructive" : "default"}>
+                      {!o.active ? "Bloqueada" : !o.expires_at ? "Vitalícia" : expired ? "Expirada" : `Até ${new Date(o.expires_at).toLocaleDateString("pt-BR")}`}
+                    </Badge>
+                  </>}
                 </div>
               </div>
               <div className="flex flex-wrap gap-1">
+                {!isAdmin && <>
                 <select className="h-8 rounded-md border bg-background px-2 text-xs" value={o.plan}
                   onChange={(e) => run(Promise.resolve(supabase.from("profiles").update({ plan: e.target.value }).eq("id", o.id)), "Plano alterado")}>
                   <option value="mensal">Mensal</option><option value="anual">Anual</option>
                 </select>
                 <Button size="sm" variant="outline" onClick={() => renew(o.id, o.plan, o.expires_at)}><CalendarPlus className="h-4 w-4" /> Renovar</Button>
-                {o.id !== me.data?.user.id && <Button size="sm" variant="outline" disabled={changingAccess !== null} onClick={() => void toggleAccess(o.id, o.active)}>{o.active ? <LockKeyhole className="h-4 w-4" /> : <UnlockKeyhole className="h-4 w-4" />}{o.active ? "Bloquear" : "Liberar"}</Button>}
+                </>}
+                {!isMe && adminRoles.isSuccess && <Button size="sm" variant="outline" onClick={() => void toggleAdmin(o.id, o.name, isAdmin)}>{isAdmin ? <ShieldOff className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}{isAdmin ? "Remover ADM" : "Tornar ADM"}</Button>}
+                {!isMe && !isAdmin && <Button size="sm" variant="outline" disabled={changingAccess !== null} onClick={() => void toggleAccess(o.id, o.active)}>{o.active ? <LockKeyhole className="h-4 w-4" /> : <UnlockKeyhole className="h-4 w-4" />}{o.active ? "Bloquear" : "Liberar"}</Button>}
                 <PwdButton onSet={(p) => run(setPwd({ data: { id: o.id, password: p } }), "Senha alterada")} />
-                <Button size="sm" variant="ghost" onClick={() => confirm("Excluir conta e perfis da família?") && run(del({ data: { id: o.id } }), "Excluída")}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                {!isMe && !isAdmin && <Button size="sm" variant="ghost" title="Excluir conta" onClick={() => confirm("Excluir conta e perfis da família?") && run(del({ data: { id: o.id } }), "Excluída")}><Trash2 className="h-4 w-4 text-destructive" /></Button>}
               </div>
             </div>
-            <div className="mt-3 border-t pt-3">
+            {(!isAdmin || kids.length > 0) && <div className="mt-3 border-t pt-3">
               <p className="text-xs font-semibold text-muted-foreground">FAMÍLIA ({kids.length}/3)</p>
               {kids.map((k) => (
                 <div key={k.id} className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -165,7 +200,7 @@ function Accounts() {
                   </div>
                 </div>
               ))}
-              {kids.length < 3 && (
+              {kids.length < 3 && !isAdmin && (
                 <form className="mt-2 grid gap-2 md:grid-cols-4" onSubmit={(e) => { e.preventDefault(); run(create({ data: { ...ff, ownerId: o.id } }), "Perfil adicionado").then(() => setFam({ ...fam, [o.id]: { name: "", email: "", password: "" } })); }}>
                   <Input placeholder="Nome" required value={ff.name} onChange={(e) => setFam({ ...fam, [o.id]: { ...ff, name: e.target.value } })} />
                   <Input placeholder="E-mail" type="email" required value={ff.email} onChange={(e) => setFam({ ...fam, [o.id]: { ...ff, email: e.target.value } })} />
@@ -173,7 +208,7 @@ function Accounts() {
                   <Button size="sm" variant="secondary">+ Perfil familiar</Button>
                 </form>
               )}
-            </div>
+            </div>}
           </div>
         );
       })}
