@@ -1,0 +1,4 @@
+# Android reader package
+- Regenerate Android web assets and plugin registration with Capacitor sync after the independent mobile build; preserve native backup/transfer exclusions and keep release signing material outside the repository to prevent session migration or credential exposure.
+- Build production AABs only through the manual `android-release.yml` workflow on main in the protected `android-production` environment: SHA-pinned actions, frozen bun installs, tests before Gradle, upload key from environment secrets via `ACERVO_UPLOAD_*` variables deleted after use, and versionCode/versionName passed as Gradle properties; Gradle refuses unsigned release tasks, so debug-signed or secret-leaking bundles never reach Play.
+- Android launcher and splash use vector XML from the shared BrandMark paths; regenerate density PNGs only through mobile/android-app/brand/generate_native_brand.py so native art stays consistent with the web brand.
