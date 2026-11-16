@@ -1,10 +1,19 @@
 
 import { registerPlugin } from '@capacitor/core';
 
-import type {
-  MobileCapabilities,
-  MobileVoice,
-} from '@/lib/mobile-narration';
+export type MobileCapabilities = {
+  version: number;
+  localVoices: boolean;
+  backgroundAudio: boolean;
+  ownsQueue: boolean;
+};
+
+export type MobileVoice = {
+  id: string;
+  name: string;
+  lang: string;
+  local: boolean;
+};
 
 type NativeNarrationPlugin = {
   capabilities(): Promise<MobileCapabilities>;
