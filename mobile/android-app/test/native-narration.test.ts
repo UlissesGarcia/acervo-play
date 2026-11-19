@@ -5,6 +5,7 @@ import {
   acceptState,
   chooseVoice,
   pageQueue,
+  positionAfterCompletion,
   spokenWord,
   startIndexFor,
   type NativeNarrationState,
@@ -17,6 +18,9 @@ const state = (patch: Partial<NativeNarrationState>): NativeNarrationState => ({
 });
 
 describe('Android narration queue', () => {
+    it('restarts from the first page after a book is completed', () => {
+    expect(positionAfterCompletion()).toEqual({ page: 1, chunk: 0, char: 0 });
+  });
   it('numbers chunks exactly like the website so audio positions resume on any device', () => {
     const sentence = `${'palavra '.repeat(40).trim()}.`;
     const chunks = makeChunks(words(`${sentence} ${sentence} ${sentence}`));
