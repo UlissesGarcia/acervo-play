@@ -73,6 +73,11 @@ export function pageQueue(page: number, chunks: Chunk[]): QueueChunk[] {
   });
 }
 
+/** A completed book resumes from the beginning when the reader presses Play again. */
+export function positionAfterCompletion() {
+  return { page: 1, chunk: 0, char: 0 };
+}
+
 export function startIndexFor(queue: QueueChunk[], page: number, chunk: number) {
   const exact = queue.findIndex(item => item.page === page && item.chunk === chunk);
   if (exact >= 0) return exact;
