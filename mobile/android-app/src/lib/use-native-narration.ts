@@ -9,6 +9,7 @@ import {
   chooseVoice,
   nativeNarration,
   pageQueue,
+  positionAfterCompletion,
   sortVoices,
   spokenWord,
   startIndexFor,
@@ -171,7 +172,12 @@ export function useNativeNarration({
     sessionRef.current = null;
     updateStatus('idle');
     setActive(null);
-    if (state.page >= 1) savePosition(state.status === 'completed' ? { page: state.page, chunk: 0, char: 0 } : position, true);
+    if (state.status === 'completed') {
+  // A completed book must restart from its first page on the next Play action.
+  savePosition(positionAfterCompletion(), true);
+} else if (state.page >= 1) {
+  savePosition(position, true);
+    }
     if (state.status === 'error' || state.status === 'expired') {
       setError(state.message || 'Não foi possível continuar a narração.');
     }
@@ -298,11 +304,28 @@ export function useNativeNarration({
     } catch (failure) {
       if (token !== tokenRef.current) return;
       const message = failure instanceof Error && failure.message ? failure.message : '';
-      if (sessionRef.current && statusRef.current !== 'loading') {
-        setError('Não foi possível preparar as próximas páginas. A narração vai parar no fim do trecho carregado.');
-        return;
-      }
-      sessionRef.current = null;
+      const activeSession = sessionRef.current;
+if (activeSession && statusRef.current !== 'loading') {
+  // Close the native queue cleanly so it finishes the chunks already loaded
+  // instead of waiting forever for pages that could not be prepared.
+  try {
+    const accepted = await nativeNarration.append(activeSession, [], true);
+    if (accepted) {
+      setError('Não foi possível carregar o restante do livro. A narração terminará após o trecho disponível.');
+      return;
+    }
+  } catch {
+    // Fall through and stop the session if the native queue cannot be closed.
+  }
+  if (sessionRef.current === activeSession) {
+    sessionRef.current = null;
+    void nativeNarration.stop(activeSession).catch(() => {});
+    updateStatus('idle');
+  }
+  setError('Não foi possível carregar as próximas páginas. Inicie a narração novamente.');
+  return;
+}
+sessionRef.current = null;
       updateStatus('idle');
       setError(/acesso|Entre novamente/i.test(message)
         ? 'Conecte-se à internet para validar seu acesso e ouvir o livro.'
