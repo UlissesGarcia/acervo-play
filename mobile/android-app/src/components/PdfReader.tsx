@@ -142,35 +142,21 @@ export function PdfReader({
 
   const [spoken, setSpoken] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 
-      useEffect(() => {
-    const updateFullscreen = () => {
-      const enabled = document.fullscreenElement === readerRoot.current;
-
-      setFullscreen(enabled);
-
-      void immersiveMode.setEnabled(enabled).catch(() => {
-        setError('Não foi possível ajustar as barras do Android.');
-      });
-    };
-
-    document.addEventListener('fullscreenchange', updateFullscreen);
-
-    return () => {
-      document.removeEventListener('fullscreenchange', updateFullscreen);
-      void immersiveMode.setEnabled(false).catch(() => {});
-    };
-  }, []);
+  useEffect(() => {
+  return () => {
+    void immersiveMode.setEnabled(false).catch(() => {});
+  };
+}, []);
 
   async function toggleFullscreen() {
-    try {
-      if (document.fullscreenElement === readerRoot.current) {
-        await document.exitFullscreen();
-      } else {
-        await readerRoot.current?.requestFullscreen();
-      }
-    } catch {
-      setError('Não foi possível ativar a tela cheia neste aparelho.');
-    }
+  try {
+    const nextFullscreen = !fullscreen;
+
+    await immersiveMode.setEnabled(nextFullscreen);
+    setFullscreen(nextFullscreen);
+  } catch {
+    setError('Não foi possível ativar a tela cheia neste aparelho.');
+  }
   }
   
   useEffect(() => {
