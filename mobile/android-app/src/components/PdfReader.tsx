@@ -142,15 +142,22 @@ export function PdfReader({
 
   const [spoken, setSpoken] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 
-    useEffect(() => {
+      useEffect(() => {
     const updateFullscreen = () => {
-      setFullscreen(document.fullscreenElement === readerRoot.current);
+      const enabled = document.fullscreenElement === readerRoot.current;
+
+      setFullscreen(enabled);
+
+      void immersiveMode.setEnabled(enabled).catch(() => {
+        setError('Não foi possível ajustar as barras do Android.');
+      });
     };
 
     document.addEventListener('fullscreenchange', updateFullscreen);
 
     return () => {
       document.removeEventListener('fullscreenchange', updateFullscreen);
+      void immersiveMode.setEnabled(false).catch(() => {});
     };
   }, []);
 
