@@ -1,4 +1,3 @@
-
 package com.ulissesgarcia.acervoplay;
 
 import android.os.Bundle;
@@ -10,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NativeNarrationPlugin.class);
+        registerPlugin(ImmersiveModePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
