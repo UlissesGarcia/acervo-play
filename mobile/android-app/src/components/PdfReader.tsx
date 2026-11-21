@@ -19,7 +19,7 @@ import {
 import { NarrationBar } from './NarrationBar';
 import { useNativeNarration } from '../lib/use-native-narration';
 import { Button } from '@/components/ui/button';
-import { immersiveMode } from '@/lib/immersive-mode';
+import { immersiveMode } from '../lib/immersive-mode';
 import {
   normalizeHighlightRects,
   parseHighlightRects,
