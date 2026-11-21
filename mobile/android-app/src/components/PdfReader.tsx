@@ -13,6 +13,8 @@ import {
   Sun,
   Moon,
   Eye,
+  Maximize,
+  Minimize,
 } from 'lucide-react';
 import { NarrationBar } from './NarrationBar';
 import { useNativeNarration } from '../lib/use-native-narration';
@@ -92,10 +94,12 @@ export function PdfReader({
   const textLayer = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  const readerRoot = useRef<HTMLElement>(null);
 
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(data.progress?.page ?? 1);
   const [size, setSize] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [highlights, setHighlights] = useState(data.highlights);
@@ -137,6 +141,30 @@ export function PdfReader({
 
   const [spoken, setSpoken] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 
+    useEffect(() => {
+    const updateFullscreen = () => {
+      setFullscreen(document.fullscreenElement === readerRoot.current);
+    };
+
+    document.addEventListener('fullscreenchange', updateFullscreen);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', updateFullscreen);
+    };
+  }, []);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement === readerRoot.current) {
+        await document.exitFullscreen();
+      } else {
+        await readerRoot.current?.requestFullscreen();
+      }
+    } catch {
+      setError('Não foi possível ativar a tela cheia neste aparelho.');
+    }
+  }
+  
   useEffect(() => {
     const target = narration.active;
     if (!target || target.page !== page || target.word < 0 || narration.status === 'idle') {
@@ -562,7 +590,10 @@ export function PdfReader({
 
   return (
     <main
-      className="min-h-dvh pb-28"
+      ref={readerRoot}
+      className={fullscreen
+        ? "fixed inset-0 z-50 overflow-y-auto pb-28"
+        : "min-h-dvh pb-28"}
       style={{
         backgroundColor: colors.background,
         color: colors.text,
@@ -595,6 +626,16 @@ export function PdfReader({
             {data.book.title}
           </h1>
         </div>
+                <Button
+          variant="ghost"
+          size="icon"
+          aria-label={fullscreen ? 'Sair da tela cheia' : 'Ativar tela cheia'}
+          title={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+          onClick={toggleFullscreen}
+          style={{ color: '#B55234' }}
+        >
+          {fullscreen ? <Minimize /> : <Maximize />}
+        </Button>
       </header>
 
       {/* Navegação de páginas */}
