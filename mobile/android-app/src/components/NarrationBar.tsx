@@ -3,9 +3,11 @@ import { useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  Highlighter,
   Loader2,
   Pause,
   Settings2,
+  Trash2,
   Volume2,
   X,
 } from 'lucide-react';
@@ -15,22 +17,37 @@ import { voiceLabel } from '../lib/native-narration';
 
 type Narration = ReturnType<typeof useNativeNarration>;
 
+type Highlight = {
+  id: string;
+  page: number;
+  text: string;
+};
+
 type NarrationBarProps = {
   narration: Narration;
   page: number;
   totalPages: number;
+  hasSelection: boolean;
+  highlights: Highlight[];
   onPageChange: (page: number) => void;
+  onMark: () => void;
+  onRemoveHighlight: (id: string) => void;
 };
 
 export function NarrationBar({
   narration,
   page,
   totalPages,
+  hasSelection,
+  highlights,
   onPageChange,
+  onMark,
+  onRemoveHighlight,
 }: NarrationBarProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const { status, available, error, voices, prefs, rate } = narration;
+  const [highlightsOpen, setHighlightsOpen] = useState(false);
 
+  const { status, available, error, voices, prefs, rate } = narration;
   const listening = status === 'playing' || status === 'buffering';
 
   const selectClass =
@@ -45,14 +62,14 @@ export function NarrationBar({
   });
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 text-card-foreground shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 text-card-foreground shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur">
+
       {settingsOpen && (
         <div className="mx-auto mb-2 grid max-w-md gap-3 rounded-lg border bg-background p-3">
           <div className="flex items-center justify-between">
             <span className="font-serif text-base font-semibold">
               Preferências de narração
             </span>
-
             <Button
               variant="ghost"
               size="icon"
@@ -74,9 +91,7 @@ export function NarrationBar({
             >
               <option value="">Automática (português)</option>
               {labelled.map(({ voice, label }) => (
-                <option key={voice.id} value={voice.id}>
-                  {label}
-                </option>
+                <option key={voice.id} value={voice.id}>{label}</option>
               ))}
             </select>
           </label>
@@ -108,28 +123,92 @@ export function NarrationBar({
         </div>
       )}
 
+      {highlightsOpen && (
+        <div className="mx-auto mb-2 max-h-[45vh] max-w-md overflow-y-auto rounded-lg border bg-background p-3 shadow-lg">
+          <div className="mb-3 flex items-center justify-between border-b pb-2">
+            <div>
+              <h3 className="font-semibold">Minhas marcações</h3>
+              <p className="text-xs text-muted-foreground">
+                {highlights.length} marcação(ões) salvas
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Fechar marcações"
+              onClick={() => setHighlightsOpen(false)}
+            >
+              <X className="size-5" />
+            </Button>
+          </div>
+
+          {highlights.length === 0 ? (
+            <p className="py-5 text-center text-sm text-muted-foreground">
+              Você ainda não possui marcações. Selecione um trecho do livro
+              e toque em MARCAR.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {highlights.map(item => (
+                <div
+                  key={item.id}
+                  className="flex items-start gap-2 border-b pb-2"
+                >
+                  <button
+                    type="button"
+                    className="min-w-0 flex-1 py-1 text-left"
+                    onClick={() => {
+                      onPageChange(item.page);
+                      setHighlightsOpen(false);
+                    }}
+                  >
+                    <span className="block text-xs font-semibold text-[#B55234]">
+                      Página {item.page}
+                    </span>
+                    <span className="mt-1 block break-words text-sm">
+                      {item.text}
+                    </span>
+                  </button>
+
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remover marcação da página ${item.page}`}
+                    title="Remover marcação"
+                    onClick={() => onRemoveHighlight(item.id)}
+                    className="shrink-0 text-[#B55234]"
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {totalPages > 0 && (
         <p className="mb-1 text-center text-xs font-medium text-muted-foreground">
           Página {page} de {totalPages}
         </p>
       )}
 
-      <div className="mx-auto flex max-w-md items-center justify-center gap-1.5">
+      <div className="mx-auto flex max-w-md items-center justify-center gap-1">
         <Button
           variant="outline"
           size="icon"
           aria-label="Página anterior"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="size-9 shrink-0 rounded-full"
+          className="size-8 shrink-0 rounded-full"
         >
-          <ChevronLeft className="size-5" />
+          <ChevronLeft className="size-4" />
         </Button>
 
         <Button
           onClick={narration.toggle}
           disabled={!available || status === 'loading'}
-          className="h-10 min-w-0 shrink rounded-full px-3 text-sm"
+          className="h-9 min-w-0 shrink rounded-full px-2 text-xs"
           aria-label={
             listening
               ? 'Pausar narração'
@@ -145,7 +224,6 @@ export function NarrationBar({
           ) : (
             <Volume2 className="size-4" />
           )}
-
           <span className="ml-1">
             {listening ? 'Pausar' : status === 'paused' ? 'Continuar' : 'Ouvir'}
           </span>
@@ -155,7 +233,7 @@ export function NarrationBar({
           variant="outline"
           onClick={narration.cycleRate}
           disabled={!available}
-          className="h-9 w-12 shrink-0 rounded-full px-1 text-xs"
+          className="h-8 w-10 shrink-0 rounded-full px-1 text-xs"
           aria-label={`Velocidade ${rate}x`}
         >
           {rate}x
@@ -163,12 +241,15 @@ export function NarrationBar({
 
         <Button
           variant="secondary"
-          onClick={() => setSettingsOpen(value => !value)}
+          onClick={() => {
+            setSettingsOpen(value => !value);
+            setHighlightsOpen(false);
+          }}
           disabled={!available}
           aria-expanded={settingsOpen}
-          className="h-9 shrink-0 rounded-full px-2 text-xs"
+          className="h-8 shrink-0 rounded-full px-2 text-xs"
         >
-          <Settings2 className="size-4" />
+          <Settings2 className="size-3" />
           <span className="ml-1">Voz</span>
         </Button>
 
@@ -178,9 +259,33 @@ export function NarrationBar({
           aria-label="Próxima página"
           disabled={totalPages === 0 || page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="size-9 shrink-0 rounded-full"
+          className="size-8 shrink-0 rounded-full"
         >
-          <ChevronRight className="size-5" />
+          <ChevronRight className="size-4" />
+        </Button>
+
+        {hasSelection && (
+          <Button
+            variant="outline"
+            onPointerDown={event => event.preventDefault()}
+            onClick={onMark}
+            className="h-8 shrink-0 rounded-full border-[#B55234] px-2 text-xs text-[#B55234]"
+          >
+            <Highlighter className="size-3" />
+            <span className="ml-1">Marcar</span>
+          </Button>
+        )}
+
+        <Button
+          variant={highlightsOpen ? 'default' : 'outline'}
+          onClick={() => {
+            setHighlightsOpen(value => !value);
+            setSettingsOpen(false);
+          }}
+          aria-expanded={highlightsOpen}
+          className="h-8 shrink-0 rounded-full border-[#B55234] px-2 text-xs text-[#B55234]"
+        >
+          Marcações
         </Button>
       </div>
 
