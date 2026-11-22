@@ -928,3 +928,6 @@ export function PdfReader({
     onRemoveHighlight={remove}
   />
 )}
+    </main>
+  );
+}
