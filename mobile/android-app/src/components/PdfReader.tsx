@@ -3,9 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import {
   ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Highlighter,
   Trash2,
   ZoomIn,
   ZoomOut,
@@ -632,54 +629,6 @@ export function PdfReader({
         </Button>
       </header>
 
-      {/* Navegação de páginas */}
-      <div
-        className="flex flex-wrap items-center justify-center gap-3 border-b px-3 py-3"
-        style={{
-          backgroundColor: colors.panel,
-          borderColor: colors.border,
-        }}
-      >
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Página anterior"
-          disabled={!doc || page <= 1}
-          onClick={() => goToPage(page - 1)}
-          className="border-[#B55234] text-[#B55234]"
-        >
-          <ChevronLeft />
-        </Button>
-
-        <span className="min-w-24 text-center text-sm font-medium">
-          {page} / {doc?.numPages ?? '…'}
-        </span>
-
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Próxima página"
-          disabled={!doc || page >= doc.numPages}
-          onClick={() => goToPage(page + 1)}
-          className="border-[#B55234] text-[#B55234]"
-        >
-          <ChevronRight />
-        </Button>
-
-        {selection && (
-          <Button
-            variant="outline"
-            size="sm"
-            onPointerDown={event => event.preventDefault()}
-            onClick={mark}
-            className="border-[#B55234] text-[#B55234]"
-          >
-            <Highlighter className="size-4" />
-            Marcar
-          </Button>
-        )}
-      </div>
-
       {/* Aparência da leitura */}
       <section
         className="border-b px-4 py-4"
@@ -967,67 +916,15 @@ export function PdfReader({
         {status}
       </p>
 
-      {/* Marcações */}
-      <section className="mx-auto max-w-3xl px-5 py-6">
-        <div
-          className="mb-4 flex items-center justify-between border-b pb-3"
-          style={{ borderColor: colors.border }}
-        >
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#B55234]">
-              Sua leitura
-            </p>
-            <h2 className="text-lg font-semibold">Marcações</h2>
-          </div>
-
-          <span className="rounded-full bg-[#B55234]/10 px-3 py-1 text-xs">
-            {highlights.length}
-          </span>
-        </div>
-
-        {highlights.length === 0 ? (
-          <p
-            className="py-5 text-center text-sm"
-            style={{ color: colors.muted }}
-          >
-            Suas marcações aparecerão aqui. Selecione um trecho do
-            livro e toque em Marcar.
-          </p>
-        ) : (
-          highlights.map(row => (
-            <div
-              key={row.id}
-              className="flex gap-2 border-b py-3"
-              style={{ borderColor: colors.border }}
-            >
-              <Button
-                variant="ghost"
-                className="h-auto min-w-0 flex-1 flex-col items-start whitespace-normal text-left"
-                onClick={() => goToPage(row.page)}
-                style={{ color: colors.text }}
-              >
-                <span className="text-xs font-semibold text-[#B55234]">
-                  Página {row.page}
-                </span>
-                <span className="break-words">{row.text}</span>
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Remover marcação da página ${row.page}`}
-                title="Remover marcação"
-                onClick={() => remove(row.id)}
-                className="text-[#B55234]"
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            </div>
-          ))
-        )}
-      </section>
-
-      {doc && <NarrationBar narration={narration} />}
-    </main>
-  );
-}
+{doc && (
+  <NarrationBar
+    narration={narration}
+    page={page}
+    totalPages={doc.numPages}
+    hasSelection={Boolean(selection && selection.page === page)}
+    highlights={highlights}
+    onPageChange={goToPage}
+    onMark={mark}
+    onRemoveHighlight={remove}
+  />
+)}
