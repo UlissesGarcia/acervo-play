@@ -98,6 +98,7 @@ export function PdfReader({
   const [page, setPage] = useState(data.progress?.page ?? 1);
   const [size, setSize] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [highlights, setHighlights] = useState(data.highlights);
@@ -628,190 +629,206 @@ export function PdfReader({
           {fullscreen ? <Minimize /> : <Maximize />}
         </Button>
       </header>
-
-      {/* Aparência da leitura */}
+      
+      {/* Aparência e conforto recolhível */}
       <section
-        className="border-b px-4 py-4"
+        className="border-b"
         style={{
           backgroundColor: colors.background,
           borderColor: colors.border,
         }}
       >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-sm font-semibold">
+        <Button
+          variant="ghost"
+          onClick={() => setAppearanceOpen(value => !value)}
+          aria-expanded={appearanceOpen}
+          className="flex h-auto w-full items-center justify-between rounded-none px-4 py-3"
+          style={{ color: colors.text }}
+        >
+          <span className="flex items-center gap-2 text-sm font-semibold">
             <Eye className="size-4 text-[#B55234]" />
-            Aparência e conforto
-          </h2>
+            APARÊNCIA E CONFORTO
+          </span>
+          <span className="text-[#B55234]">
+            {appearanceOpen ? '−' : '+'}
+          </span>
+        </Button>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={resetReadingSettings}
-            className="h-8 text-xs text-[#B55234]"
-          >
-            <RotateCcw className="size-3" />
-            Restaurar
-          </Button>
-        </div>
+        {appearanceOpen && (
+          <div className="px-4 pb-4 pt-1">
+            <div className="mb-3 flex items-center justify-end">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={resetReadingSettings}
+                className="h-8 text-xs text-[#B55234]"
+              >
+                <RotateCcw className="size-3" />
+                Restaurar
+              </Button>
+            </div>
 
-        <div className="mb-4 grid grid-cols-3 gap-2">
-          <Button
-            variant={readingTheme === 'light' ? 'default' : 'outline'}
-            size="sm"
-            aria-pressed={readingTheme === 'light'}
-            onClick={() => setReadingTheme('light')}
-            className={
-              readingTheme === 'light'
-                ? 'bg-[#B55234] text-white'
-                : 'border-[#B55234] text-[#B55234]'
-            }
-          >
-            <Sun className="size-4" />
-            Claro
-          </Button>
+            {/* Tema */}
+            <div className="mb-4 grid grid-cols-3 gap-2">
+              <Button
+                variant={readingTheme === 'light' ? 'default' : 'outline'}
+                size="sm"
+                aria-pressed={readingTheme === 'light'}
+                onClick={() => setReadingTheme('light')}
+                className={
+                  readingTheme === 'light'
+                    ? 'bg-[#B55234] text-white'
+                    : 'border-[#B55234] text-[#B55234]'
+                }
+              >
+                <Sun className="size-4" />
+                Claro
+              </Button>
 
-          <Button
-            variant={readingTheme === 'sepia' ? 'default' : 'outline'}
-            size="sm"
-            aria-pressed={readingTheme === 'sepia'}
-            onClick={() => setReadingTheme('sepia')}
-            className={
-              readingTheme === 'sepia'
-                ? 'bg-[#B55234] text-white'
-                : 'border-[#B55234] text-[#B55234]'
-            }
-          >
-            Sépia
-          </Button>
+              <Button
+                variant={readingTheme === 'sepia' ? 'default' : 'outline'}
+                size="sm"
+                aria-pressed={readingTheme === 'sepia'}
+                onClick={() => setReadingTheme('sepia')}
+                className={
+                  readingTheme === 'sepia'
+                    ? 'bg-[#B55234] text-white'
+                    : 'border-[#B55234] text-[#B55234]'
+                }
+              >
+                Sépia
+              </Button>
 
-          <Button
-            variant={readingTheme === 'dark' ? 'default' : 'outline'}
-            size="sm"
-            aria-pressed={readingTheme === 'dark'}
-            onClick={() => setReadingTheme('dark')}
-            className={
-              readingTheme === 'dark'
-                ? 'bg-[#B55234] text-white'
-                : 'border-[#B55234] text-[#B55234]'
-            }
-          >
-            <Moon className="size-4" />
-            Noturno
-          </Button>
-        </div>
+              <Button
+                variant={readingTheme === 'dark' ? 'default' : 'outline'}
+                size="sm"
+                aria-pressed={readingTheme === 'dark'}
+                onClick={() => setReadingTheme('dark')}
+                className={
+                  readingTheme === 'dark'
+                    ? 'bg-[#B55234] text-white'
+                    : 'border-[#B55234] text-[#B55234]'
+                }
+              >
+                <Moon className="size-4" />
+                Noturno
+              </Button>
+            </div>
 
-        {/* Zoom */}
-        <div className="mb-4">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-medium">
-              Tamanho da página
-            </span>
-            <span className="text-xs font-semibold text-[#B55234]">
-              {Math.round(zoom * 100)}%
-            </span>
+            {/* Zoom */}
+            <div className="mb-4">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-medium">
+                  Tamanho da página
+                </span>
+                <span className="text-xs font-semibold text-[#B55234]">
+                  {Math.round(zoom * 100)}%
+                </span>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Diminuir página"
+                  disabled={zoom <= 0.7}
+                  onClick={() =>
+                    setZoom(value => Math.max(0.7, value - 0.1))
+                  }
+                  className="size-9 border-[#B55234] text-[#B55234]"
+                >
+                  <ZoomOut className="size-4" />
+                </Button>
+
+                <input
+                  type="range"
+                  min="0.7"
+                  max="2"
+                  step="0.1"
+                  value={zoom}
+                  onChange={event =>
+                    setZoom(Number(event.target.value))
+                  }
+                  aria-label="Ajustar tamanho da página"
+                  className="min-w-0 flex-1 accent-[#B55234]"
+                />
+
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Aumentar página"
+                  disabled={zoom >= 2}
+                  onClick={() =>
+                    setZoom(value => Math.min(2, value + 0.1))
+                  }
+                  className="size-9 border-[#B55234] text-[#B55234]"
+                >
+                  <ZoomIn className="size-4" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Luminosidade */}
+            <div className="mb-4">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="flex items-center gap-2 text-xs font-medium">
+                  <Sun className="size-4 text-[#B55234]" />
+                  Luminosidade da página
+                </span>
+                <span className="text-xs font-semibold text-[#B55234]">
+                  {Math.round(brightness * 100)}%
+                </span>
+              </div>
+
+              <input
+                type="range"
+                min="0.7"
+                max="1.2"
+                step="0.05"
+                value={brightness}
+                onChange={event =>
+                  setBrightness(Number(event.target.value))
+                }
+                aria-label="Ajustar luminosidade da página"
+                className="w-full accent-[#B55234]"
+              />
+            </div>
+
+            {/* Filtro âmbar */}
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-medium">
+                  Filtro de luz azul
+                </span>
+                <span className="text-xs font-semibold text-[#B55234]">
+                  {warmth === 0
+                    ? 'Desligado'
+                    : `${Math.round((warmth / 0.35) * 100)}%`}
+                </span>
+              </div>
+
+              <input
+                type="range"
+                min="0"
+                max="0.35"
+                step="0.01"
+                value={warmth}
+                onChange={event =>
+                  setWarmth(Number(event.target.value))
+                }
+                aria-label="Ajustar filtro âmbar"
+                className="w-full accent-[#B55234]"
+              />
+
+              <p
+                className="mt-1 text-[10px]"
+                style={{ color: colors.muted }}
+              >
+                Ajuste a tonalidade do papel conforme sua preferência.
+              </p>
+            </div>
           </div>
-
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Diminuir página"
-              disabled={zoom <= 0.7}
-              onClick={() =>
-                setZoom(value => Math.max(0.7, value - 0.1))
-              }
-              className="size-9 border-[#B55234] text-[#B55234]"
-            >
-              <ZoomOut className="size-4" />
-            </Button>
-
-            <input
-              type="range"
-              min="0.7"
-              max="2"
-              step="0.1"
-              value={zoom}
-              onChange={event =>
-                setZoom(Number(event.target.value))
-              }
-              aria-label="Ajustar tamanho da página"
-              className="min-w-0 flex-1 accent-[#B55234]"
-            />
-
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Aumentar página"
-              disabled={zoom >= 2}
-              onClick={() =>
-                setZoom(value => Math.min(2, value + 0.1))
-              }
-              className="size-9 border-[#B55234] text-[#B55234]"
-            >
-              <ZoomIn className="size-4" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Luminosidade */}
-        <div className="mb-4">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs font-medium">
-              <Sun className="size-4 text-[#B55234]" />
-              Luminosidade da página
-            </span>
-            <span className="text-xs font-semibold text-[#B55234]">
-              {Math.round(brightness * 100)}%
-            </span>
-          </div>
-
-          <input
-            type="range"
-            min="0.7"
-            max="1.2"
-            step="0.05"
-            value={brightness}
-            onChange={event =>
-              setBrightness(Number(event.target.value))
-            }
-            aria-label="Ajustar luminosidade da página"
-            className="w-full accent-[#B55234]"
-          />
-        </div>
-
-        {/* Filtro âmbar */}
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-medium">
-              Filtro de luz azul
-            </span>
-            <span className="text-xs font-semibold text-[#B55234]">
-              {warmth === 0
-                ? 'Desligado'
-                : `${Math.round((warmth / 0.35) * 100)}%`}
-            </span>
-          </div>
-
-          <input
-            type="range"
-            min="0"
-            max="0.35"
-            step="0.01"
-            value={warmth}
-            onChange={event =>
-              setWarmth(Number(event.target.value))
-            }
-            aria-label="Ajustar filtro âmbar"
-            className="w-full accent-[#B55234]"
-          />
-
-          <p
-            className="mt-1 text-[10px]"
-            style={{ color: colors.muted }}
-          >
-            Ajuste a tonalidade do papel conforme sua preferência.
-          </p>
-        </div>
+        )}
       </section>
 
       {error && (
