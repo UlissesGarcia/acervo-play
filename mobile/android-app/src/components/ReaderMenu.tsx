@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   MessageCircle,
+  UserX,
   X,
 } from 'lucide-react';
 import { Brand } from '@/components/Brand';
@@ -205,6 +206,18 @@ export function ReaderMenu({ onLogout }: ReaderMenuProps) {
               >
                 <MessageCircle className="mr-3 size-5" />
                 Sugerir um livro
+              </Button>
+
+              <Button
+                variant="ghost"
+                className="justify-start"
+                onClick={() => {
+                  closeMenu();
+                  window.open('https://acervoplay.app/exclusao-de-conta', '_blank', 'noopener,noreferrer');
+                }}
+              >
+                <UserX className="mr-3 size-5" />
+                Solicitar exclusão da conta
               </Button>
 
               <div className="my-3 border-t" />
