@@ -8,7 +8,7 @@ export function PublicFooter() {
     <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <p>Acervo Play · Leia. Ouça. Aprenda.</p>
       <nav aria-label="Informações públicas" className="flex flex-wrap gap-x-6 gap-y-3">
-        <Link to="/precos">Preços</Link><Link to="/termos">Termos de uso</Link><Link to="/privacidade">Privacidade</Link><Link to="/reembolso">Reembolso</Link>
+        <Link to="/precos">Preços</Link><Link to="/termos">Termos de uso</Link><Link to="/privacidade">Privacidade</Link><Link to="/reembolso">Reembolso</Link><Link to="/exclusao-de-conta">Exclusão de conta</Link>
       </nav>
     </div>
   </footer>;
