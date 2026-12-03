@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BookMarked, BookPlus, Heart, KeyRound, LogOut, Menu, Shield } from "lucide-react";
+import { BookMarked, BookPlus, Heart, KeyRound, LogOut, Menu, Shield, UserX } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -120,6 +120,11 @@ export function AppHeader({ isAdmin, name }: { isAdmin?: boolean | undefined; na
                 <Link to="/meus-livros"><BookMarked className="h-4 w-4" /> Meus livros</Link>
               </DropdownMenuItem>
               <SuggestBook />
+              <DropdownMenuItem asChild>
+                <a href="https://acervoplay.app/exclusao-de-conta" target="_blank" rel="noopener noreferrer">
+                  <UserX className="h-4 w-4" /> Solicitar exclusão da conta
+                </a>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           {isAdmin && (
