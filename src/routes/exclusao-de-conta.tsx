@@ -10,7 +10,7 @@ function AccountDeletionPage() {
   return <PublicPage title="Solicitação de exclusão de conta" intro="Você pode solicitar a exclusão da sua conta do Acervo Play e dos dados pessoais associados a ela. O pedido é feito diretamente ao nosso suporte.">
     <section>
       <h2>Como solicitar</h2>
-      <p>Para iniciar a solicitação, entre em contato pelo <a href="https://wa.me/551199237265?text=Ol%C3%A1%2C%20quero%20solicitar%20a%20exclus%C3%A3o%20da%20minha%20conta%20do%20Acervo%20Play." target="_blank" rel="noopener noreferrer">WhatsApp oficial do Acervo Play</a>.</p>
+      <p>Para iniciar a solicitação, entre em contato pelo <a href="https://wa.me/5511992372652?text=Ol%C3%A1%2C%20quero%20solicitar%20a%20exclus%C3%A3o%20da%20minha%20conta%20do%20Acervo%20Play." target="_blank" rel="noopener noreferrer">WhatsApp oficial do Acervo Play</a>.</p>
       <p className="mt-3">Informe o endereço de e-mail utilizado na sua conta e escreva que deseja solicitar a exclusão. Não envie sua senha nem dados completos de cartão. Poderemos pedir informações adicionais razoáveis para confirmar sua identidade e proteger sua conta.</p>
     </section>
     <section>
@@ -29,7 +29,7 @@ function AccountDeletionPage() {
     </section>
     <section>
       <h2>Contato</h2>
-      <p>Canal para solicitações e dúvidas: <a href="https://wa.me/551199237265" target="_blank" rel="noopener noreferrer">WhatsApp do Acervo Play</a>.</p>
+      <p>Canal para solicitações e dúvidas: <a href="https://wa.me/5511992372652" target="_blank" rel="noopener noreferrer">WhatsApp do Acervo Play</a>.</p>
     </section>
   </PublicPage>;
 }
