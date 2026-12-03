@@ -372,7 +372,6 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadeRoute: PrivacidadeRoute,
   ReembolsoRoute: ReembolsoRoute,
   ExclusaoDeContaRoute: ExclusaoDeContaRoute,
-  ExclusaoDeContaRoute: ExclusaoDeContaRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermosRoute: TermosRoute,
   CheckoutSuccessRoute: CheckoutSuccessRoute,
