@@ -130,6 +130,7 @@ export interface FileRoutesByTo {
   '/precos': typeof PrecosRoute
   '/privacidade': typeof PrivacidadeRoute
   '/reembolso': typeof ReembolsoRoute
+  '/exclusao-de-conta': typeof ExclusaoDeContaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -148,6 +149,7 @@ export interface FileRoutesById {
   '/precos': typeof PrecosRoute
   '/privacidade': typeof PrivacidadeRoute
   '/reembolso': typeof ReembolsoRoute
+  '/exclusao-de-conta': typeof ExclusaoDeContaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
@@ -183,6 +185,7 @@ export interface FileRouteTypes {
     | '/precos'
     | '/privacidade'
     | '/reembolso'
+    | '/exclusao-de-conta'
     | '/reset-password'
     | '/termos'
     | '/admin'
