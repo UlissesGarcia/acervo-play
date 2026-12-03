@@ -1,6 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
 
-const PHONE = "551199237265";
+const PHONE = "5511992372652";
 const MESSAGE = "Olá! Preciso de suporte no Acervo Play.";
 
 export function WhatsAppSupport() {
