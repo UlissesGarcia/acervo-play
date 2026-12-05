@@ -31,10 +31,6 @@ jobs:
     timeout-minutes: 45
     environment: android-production
 
-    defaults:
-      run:
-        working-directory: mobile/android-app
-
     env:
       VERSION_NAME: ${{ inputs.version_name }}
       VERSION_CODE: ${{ inputs.version_code }}
@@ -44,10 +40,16 @@ jobs:
         working-directory: .
         run: |
           set -euo pipefail
-          [[ "$VERSION_NAME" =~ ^[0-9]+(\.[0-9]+){0,3}$ ]] || { echo "::error::Versão inválida. Use o formato 1.0.0."; exit 1; }
+          VERSION_NAME="$(printf '%s' "$VERSION_NAME" | tr -d '[:space:]')"
+          VERSION_CODE="$(printf '%s' "$VERSION_CODE" | tr -d '[:space:]')"
+          [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versão inválida: '$VERSION_NAME'. Informe exatamente no formato 1.0.0."; exit 1; }
           if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || (( VERSION_CODE > 2100000000 )); then
-            echo "::error::Número da versão inválido. Use um inteiro entre 1 e 2100000000."; exit 1
+            echo "::error::Número da versão inválido: '$VERSION_CODE'. Use um inteiro entre 1 e 2100000000."; exit 1
           fi
+          {
+            echo "VERSION_NAME=$VERSION_NAME"
+            echo "VERSION_CODE=$VERSION_CODE"
+          } >> "$GITHUB_ENV"
 
       - name: Conferir segredos de assinatura
         working-directory: .
@@ -95,15 +97,19 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Instalar dependências exatas do app
+        working-directory: mobile/android-app
         run: bun install --frozen-lockfile
 
       - name: Gerar versão do app
+        working-directory: mobile/android-app
         run: bun run build
 
       - name: Sincronizar Capacitor
+        working-directory: mobile/android-app
         run: bun run android:sync
 
       - name: Rodar testes do app
+        working-directory: mobile/android-app
         run: bun run test
 
       - name: Preparar chave de upload
@@ -120,6 +126,7 @@ jobs:
             || { echo "::error::A chave de upload não abriu com a senha e o apelido informados."; exit 1; }
 
       - name: Compilar AAB de produção
+        working-directory: mobile/android-app
         env:
           ACERVO_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           ACERVO_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
@@ -131,6 +138,7 @@ jobs:
             -PacervoVersionCode="$VERSION_CODE" -PacervoVersionName="$VERSION_NAME"
 
       - name: Conferir assinatura do AAB
+        working-directory: mobile/android-app
         run: |
           set -euo pipefail
           aab=android/app/build/outputs/bundle/release/app-release.aab
