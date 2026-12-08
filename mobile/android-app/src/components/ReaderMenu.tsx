@@ -110,7 +110,7 @@ export function ReaderMenu({ onLogout }: ReaderMenuProps) {
       .filter(Boolean)
       .join('\n');
 
-    const url = `https://wa.me/551199237265?text=${encodeURIComponent(text)}`;
+    const url = `https://wa.me/5511992372652?text=${encodeURIComponent(text)}`;
 
     window.open(url, '_blank');
 
