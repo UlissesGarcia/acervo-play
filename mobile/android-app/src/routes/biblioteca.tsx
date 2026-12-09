@@ -8,6 +8,7 @@ import { authorizedLibrary, favoriteIds, readerCloud, verifiedAccess, setFavorit
 import { Heart, Search, Star } from 'lucide-react';
 import { sessionStorage } from '../lib/secure-storage';
 import { progressKey } from '../lib/sync';
+import { unregisterPushToken } from '../lib/push-notifications';
 import readingHero from '@/assets/reading-hero.jpg';
 
 const libraryOptions = (userId: string) =>
@@ -150,6 +151,7 @@ function Library() {
 
   async function logout() {
     setError('');
+    await unregisterPushToken();
     await queryClient.cancelQueries();
     queryClient.clear();
 
