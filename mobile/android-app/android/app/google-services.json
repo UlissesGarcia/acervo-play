@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "779656795669",
+    "project_id": "acervo-play",
+    "storage_bucket": "acervo-play.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:779656795669:android:6d9d6ccb157bea8194e01c",
+        "android_client_info": {
+          "package_name": "com.ulissesgarcia.acervoplay"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhzbua4Wyi9Yqma66JhPOb-Y5SJsf9WdM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
