@@ -154,7 +154,7 @@ export function PdfReader({
 
     const distance = Math.hypot(second.x - first.x, second.y - first.y);
     const nextZoom = Math.min(2, Math.max(0.7, start.zoom * distance / start.distance));
-    setZoom(Number(nextZoom.toFixed(2)));
+    setZoom(Math.round(nextZoom * 10) / 10);
   }
 
   function handlePinchPointerEnd(event: React.PointerEvent<HTMLDivElement>) {
