@@ -20,16 +20,17 @@ export type Database = {
           created_at: string
           id: string
           page: number
-          rects: Json
+          rects: NonNullable<Json>
           text: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           book_id: string
           created_at?: string
           id?: string
           page: number
-          rects: Json
+          rects: NonNullable<Json>
           text: string
           user_id: string
         }
@@ -38,7 +39,7 @@ export type Database = {
           created_at?: string
           id?: string
           page?: number
-          rects?: Json
+          rects?: NonNullable<Json>
           text?: string
           user_id?: string
         }
@@ -69,6 +70,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           author?: string | null
           book_id: string
@@ -116,6 +118,7 @@ export type Database = {
           id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           author?: string | null
           category_id?: string | null
@@ -154,6 +157,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -179,6 +183,7 @@ export type Database = {
           transaction_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_email?: string | null
@@ -219,6 +224,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           book_id: string
           created_at?: string
@@ -250,6 +256,7 @@ export type Database = {
           owner_id: string | null
           plan: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -289,6 +296,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           book_id: string
           id: string
@@ -332,6 +340,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           audio_chunk?: number | null
           audio_page?: number | null
@@ -366,6 +375,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
