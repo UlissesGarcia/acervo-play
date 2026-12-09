@@ -114,6 +114,7 @@ export function PdfReader({
   const pointerStart = useRef<{ x: number; y: number; time: number } | null>(null);
   const pinchPointers = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStart = useRef<{ distance: number; zoom: number } | null>(null);
+  const pinchGesture = useRef(false);
   const spokenRef = useRef<HTMLDivElement>(null);
 
   function handlePinchPointerDown(event: React.PointerEvent<HTMLDivElement>) {
@@ -123,6 +124,7 @@ export function PdfReader({
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
     if (pointers.size === 2) {
+      pinchGesture.current = true;
       pointerStart.current = null;
       const points = Array.from(pointers.values());
       const first = points[0];
@@ -233,6 +235,11 @@ export function PdfReader({
 
   // Toque curto numa palavra inicia a leitura dali; seleção arrastada continua marcando texto
   function playFromTap(event: React.MouseEvent<HTMLDivElement>) {
+    if (pinchGesture.current) {
+      pinchGesture.current = false;
+      pointerStart.current = null;
+      return;
+    }
     const start = pointerStart.current;
     pointerStart.current = null;
     if (
