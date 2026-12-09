@@ -8,7 +8,7 @@ import { authorizedLibrary, favoriteIds, readerCloud, verifiedAccess, setFavorit
 import { Heart, Search, Star } from 'lucide-react';
 import { sessionStorage } from '../lib/secure-storage';
 import { progressKey } from '../lib/sync';
-import { unregisterPushToken } from '../lib/push-notifications';
+import { registerPushToken, unregisterPushToken } from '../lib/push-notifications';
 import readingHero from '@/assets/reading-hero.jpg';
 
 const libraryOptions = (userId: string) =>
@@ -132,6 +132,7 @@ function Library() {
       .catch(() => setError('Não foi possível carregar favoritos.'));
 
     void syncProgress(access.userId).catch(() => {});
+    void registerPushToken().catch((error) => console.warn('[Push] Não foi possível registrar o aparelho:', error));
   }, [access.userId]);
 
   async function favorite(id: string) {
