@@ -200,7 +200,7 @@ function Library() {
 
   return (
     <div className="min-h-dvh">
-      <ReaderMenu onLogout={logout} />
+      <ReaderMenu onLogout={logout} userId={access.userId} />
       <section className="editorial-hero text-hero-foreground">
         <img
           src={readingHero}
