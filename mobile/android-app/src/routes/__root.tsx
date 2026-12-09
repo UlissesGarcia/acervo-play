@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { readerCloud, requireReader } from '../lib/cloud';
 import { Capacitor } from '@capacitor/core';
 import { androidBackAction } from '../lib/navigation';
+import { registerPushToken } from '../lib/push-notifications';
 import { Button } from '@/components/ui/button';
 import css from '../styles.css?url';
 
@@ -22,12 +23,18 @@ function ReaderRoot() {
   const router = useRouter();
   const [denied, setDenied] = useState(false);
   useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      void readerCloud().auth.getSession().then(({ data }) => { if (data.session) void registerPushToken().catch(() => {}); });
+    }
     const { data } = readerCloud().auth.onAuthStateChange((event) => {
       if (!['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) return;
       setDenied(false);
       if (event === 'SIGNED_OUT') queryClient.clear();
       void router.invalidate();
-      if (event !== 'SIGNED_OUT') void queryClient.invalidateQueries();
+      if (event !== 'SIGNED_OUT') {
+        void queryClient.invalidateQueries();
+        if (Capacitor.isNativePlatform()) void registerPushToken().catch(() => {});
+      }
     });
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
