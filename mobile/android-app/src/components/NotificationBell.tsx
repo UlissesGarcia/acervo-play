@@ -69,7 +69,7 @@ export function NotificationBell({ userId }: { userId: string }) {
         variant="ghost"
         size="icon"
         className="relative shrink-0"
-        aria-label="Notificações"
+        aria-label={unread ? `Notificações, ${notices.filter((notice) => !notice.read_at).length} não lidas` : "Notificações"}
         title="Notificações"
         aria-expanded={open}
         onClick={() => { setOpen((value) => !value); void refresh(); }}
