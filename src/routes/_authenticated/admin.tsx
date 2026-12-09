@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getMe } from "@/lib/session";
-import { createMember, deleteMember, setMemberPassword, setMemberAccess, setMemberAdmin } from "@/lib/admin.functions";
+import { createMember, deleteMember, setMemberPassword, setMemberAccess, setMemberAdmin, sendNewBookPush } from "@/lib/admin.functions";
 import { AppHeader } from "@/components/AppHeader";
 import { BookCover } from "@/components/BookCover";
 import { AdminUserAccesses, userAccessQueryOptions } from "@/components/AdminUserAccesses";
@@ -28,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 function Admin() {
+  const sendNewBookPushFn = useServerFn(sendNewBookPush);
   const me = useQuery({ queryKey: ["me"], queryFn: getMe });
   if (me.isLoading) return <div className="p-10 text-center">Carregando...</div>;
   if (!me.data?.isAdmin)
@@ -254,8 +255,12 @@ function Books() {
       uploaded.push(path);
       const coverPath = cover ? await uploadCover(cover) : null;
       if (coverPath) uploaded.push(coverPath);
-      const { error } = await supabase.from("books").insert({ title: f.title, author: f.author || null, category_id: f.category_id || null, file_path: path, cover_path: coverPath });
+      const { data: insertedBook, error } = await supabase.from("books").insert({ title: f.title, author: f.author || null, category_id: f.category_id || null, file_path: path, cover_path: coverPath }).select("id").single();
       if (error) throw error;
+      if (insertedBook) {
+        try { await sendNewBookPushFn({ data: { bookId: insertedBook.id, title: f.title, author: f.author || null } }); }
+        catch (pushError) { console.error("[Push] Livro salvo, mas o aviso não foi enviado:", pushError); }
+      }
       toast.success("Livro adicionado");
       setF({ title: "", author: "", category_id: f.category_id }); setFile(null); setCover(null);
       form.reset();
