@@ -112,7 +112,54 @@ export function PdfReader({
   const [readyPage, setReadyPage] = useState(0);
   const [renderScale, setRenderScale] = useState(0);
   const pointerStart = useRef<{ x: number; y: number; time: number } | null>(null);
+  const pinchPointers = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStart = useRef<{ distance: number; zoom: number } | null>(null);
   const spokenRef = useRef<HTMLDivElement>(null);
+
+  function handlePinchPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'touch') return;
+
+    const pointers = pinchPointers.current;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (pointers.size === 2) {
+      pointerStart.current = null;
+      const points = Array.from(pointers.values());
+      const first = points[0];
+      const second = points[1];
+      if (!first || !second) return;
+      pinchStart.current = {
+        distance: Math.hypot(second.x - first.x, second.y - first.y),
+        zoom,
+      };
+    }
+  }
+
+  function handlePinchPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'touch') return;
+
+    const pointers = pinchPointers.current;
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    const start = pinchStart.current;
+    if (!start || pointers.size < 2) return;
+
+    const points = Array.from(pointers.values());
+    const first = points[0];
+    const second = points[1];
+    if (!first || !second || start.distance <= 0) return;
+
+    const distance = Math.hypot(second.x - first.x, second.y - first.y);
+    const nextZoom = Math.min(2, Math.max(0.7, start.zoom * distance / start.distance));
+    setZoom(Number(nextZoom.toFixed(2)));
+  }
+
+  function handlePinchPointerEnd(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'touch') return;
+    pinchPointers.current.delete(event.pointerId);
+    if (pinchPointers.current.size < 2) pinchStart.current = null;
+  }
 
   // Leitura em voz alta com as vozes do próprio aparelho, inclusive com a tela bloqueada
   const narration = useNativeNarration({
@@ -845,7 +892,12 @@ export function PdfReader({
         <div
           ref={surface}
           className="relative mx-auto shadow-lg"
+          onPointerDown={handlePinchPointerDown}
+          onPointerMove={handlePinchPointerMove}
+          onPointerUp={handlePinchPointerEnd}
+          onPointerCancel={handlePinchPointerEnd}
           style={{
+            touchAction: 'none',
             backgroundColor:
               readingTheme === 'dark'
                 ? '#292929'
