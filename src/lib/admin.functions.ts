@@ -194,3 +194,77 @@ export const setMemberAdmin = createServerFn({ method: "POST" })
     if (data.admin) await supabaseAdmin.from("profiles").update({ active: true }).eq("id", data.id);
     return { ok: true };
   });
+
+/** Send one FCM HTTP v1 message using the server-only Firebase service account. */
+async function sendFirebaseMessage(token: string, title: string, body: string, bookId: string) {
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  if (!projectId || !clientEmail || !privateKey) throw new Error("Credenciais do Firebase incompletas.");
+  const now = Math.floor(Date.now() / 1000);
+  const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const unsigned = `${encode({ alg: "RS256", typ: "JWT" })}.${encode({
+    iss: clientEmail,
+    scope: "https://www.googleapis.com/auth/firebase.messaging",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600,
+  })}`;
+  const { createSign } = await import("node:crypto");
+  const signer = createSign("RSA-SHA256");
+  signer.update(unsigned);
+  signer.end();
+  const assertion = `${unsigned}.${signer.sign(privateKey, "base64url")}`;
+  const oauth = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
+  });
+  if (!oauth.ok) throw new Error("Não foi possível autenticar no Firebase.");
+  const credentials = await oauth.json() as { access_token?: string };
+  if (!credentials.access_token) throw new Error("Firebase não retornou um token de acesso.");
+  const response = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${credentials.access_token}`, "content-type": "application/json" },
+    body: JSON.stringify({ message: {
+      token,
+      notification: { title, body },
+      data: { type: "new_book", bookId },
+      android: { priority: "HIGH", notification: { channel_id: "acervo_updates", sound: "default" } },
+    } }),
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    if (detail.includes("UNREGISTERED") || detail.includes("registration-token-not-registered")) return "invalid" as const;
+    throw new Error("O Firebase recusou o envio de uma notificação.");
+  }
+  return "sent" as const;
+}
+
+export const sendNewBookPush = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ bookId: z.string().uuid(), title: z.string().min(1).max(200), author: z.string().max(200).nullable().optional() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: devices, error } = await (supabaseAdmin as any).from("device_push_tokens").select("user_id,token");
+    if (error) throw new Error("Não foi possível localizar os dispositivos cadastrados.");
+    const eligible = new Set<string>();
+    for (const userId of [...new Set((devices ?? []).map((d: { user_id: string }) => d.user_id))]) {
+      const { data: allowed, error: accessError } = await supabaseAdmin.rpc("has_access", { _uid: userId });
+      if (!accessError && allowed === true) eligible.add(userId);
+    }
+    const targets = (devices ?? []).filter((d: { user_id: string }) => eligible.has(d.user_id)) as { user_id: string; token: string }[];
+    if (!targets.length) return { sent: 0, invalid: 0 };
+    const title = "Novo livro no Acervo Play";
+    const body = data.author ? `${data.title} — ${data.author}` : data.title;
+    let sent = 0;
+    let invalid = 0;
+    const outcomes = await Promise.all(targets.map(async (device) => {
+      try { return await sendFirebaseMessage(device.token, title, body, data.bookId); }
+      catch (error) { console.error("[Push] Falha no envio FCM:", error); return "failed" as const; }
+    }));
+    outcomes.forEach((outcome) => { if (outcome === "sent") sent++; if (outcome === "invalid") invalid++; });
+    if (invalid) await (supabaseAdmin as any).from("device_push_tokens").delete().in("token", targets.filter((_, i) => outcomes[i] === "invalid").map((d) => d.token));
+    return { sent, invalid };
+  });
