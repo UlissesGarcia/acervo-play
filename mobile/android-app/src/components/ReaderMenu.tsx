@@ -15,12 +15,14 @@ import {
 import { Brand } from '@/components/Brand';
 import { Button } from '@/components/ui/button';
 import { readerCloud } from '../lib/cloud';
+import { NotificationBell } from './NotificationBell';
 
 type ReaderMenuProps = {
   onLogout: () => void;
+  userId: string;
 };
 
-export function ReaderMenu({ onLogout }: ReaderMenuProps) {
+export function ReaderMenu({ onLogout, userId }: ReaderMenuProps) {
   const navigate = useNavigate();
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -125,15 +127,18 @@ export function ReaderMenu({ onLogout }: ReaderMenuProps) {
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b bg-card/95 px-4 py-3 backdrop-blur">
         <Brand />
 
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((value) => !value)}
-        >
-          {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-        </Button>
+        <div className="flex items-center gap-1">
+          <NotificationBell userId={userId} />
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((value) => !value)}
+          >
+            {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          </Button>
+        </div>
       </header>
 
       {menuOpen && (
