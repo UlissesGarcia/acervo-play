@@ -25,10 +25,10 @@ describe('Android native packaging and security', () => {
       expect(body).toContain('<exclude domain="database" path="." />');
     }
   });
-  it('requests only internet, media-playback service and wake permissions, without storage or recording', () => {
+  it('requests internet, media-playback, wake and notification permissions, without storage or recording', () => {
     const manifest = read('app/src/main/AndroidManifest.xml');
     const permissions = [...manifest.matchAll(/<uses-permission android:name="([^"]+)"/g)].map(match => match[1]);
-    expect(permissions).toEqual(['android.permission.INTERNET', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'android.permission.WAKE_LOCK']);
+    expect(permissions).toEqual(['android.permission.INTERNET', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'android.permission.WAKE_LOCK', 'android.permission.POST_NOTIFICATIONS']);
     const service = manifest.split('android:name=".NarrationPlaybackService"')[1]?.split('/>')[0];
     expect(service).toContain('android:exported="false"');
     expect(service).toContain('android:foregroundServiceType="mediaPlayback"');
