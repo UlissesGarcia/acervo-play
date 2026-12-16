@@ -115,6 +115,12 @@ export function PdfReader({
   const pinchPointers = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStart = useRef<{ distance: number; zoom: number } | null>(null);
   const pinchGesture = useRef(false);
+  const panStart = useRef<{
+    x: number;
+    y: number;
+    scrollLeft: number;
+    scrollTop: number;
+  } | null>(null);
   const spokenRef = useRef<HTMLDivElement>(null);
 
   function handlePinchPointerDown(event: React.PointerEvent<HTMLDivElement>) {
@@ -123,7 +129,18 @@ export function PdfReader({
     const pointers = pinchPointers.current;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
+    if (pointers.size === 1 && zoom > 1 && wrap.current) {
+      panStart.current = {
+        x: event.clientX,
+        y: event.clientY,
+        scrollLeft: wrap.current.scrollLeft,
+        scrollTop: wrap.current.scrollTop,
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+
     if (pointers.size === 2) {
+      panStart.current = null;
       pinchGesture.current = true;
       pointerStart.current = null;
       const points = Array.from(pointers.values());
@@ -144,6 +161,18 @@ export function PdfReader({
     if (!pointers.has(event.pointerId)) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
+    const pan = panStart.current;
+    if (pan && pointers.size === 1 && wrap.current) {
+      const deltaX = event.clientX - pan.x;
+      const deltaY = event.clientY - pan.y;
+      if (Math.abs(deltaX) + Math.abs(deltaY) > 4) {
+        pinchGesture.current = true;
+        wrap.current.scrollLeft = pan.scrollLeft - deltaX;
+        wrap.current.scrollTop = pan.scrollTop - deltaY;
+      }
+      return;
+    }
+
     const start = pinchStart.current;
     if (!start || pointers.size < 2) return;
 
@@ -160,6 +189,7 @@ export function PdfReader({
   function handlePinchPointerEnd(event: React.PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'touch') return;
     pinchPointers.current.delete(event.pointerId);
+    panStart.current = null;
     if (pinchPointers.current.size < 2) pinchStart.current = null;
   }
 
@@ -894,7 +924,8 @@ export function PdfReader({
       {/* Página do livro */}
       <div
         ref={wrap}
-        className="overflow-x-auto px-3 py-5"
+        className="max-h-[calc(100dvh-220px)] overflow-auto overscroll-contain px-3 py-5"
+        style={{ touchAction: 'pan-x pan-y' }}
       >
         <div
           ref={surface}
